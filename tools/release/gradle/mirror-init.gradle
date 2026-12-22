@@ -1,0 +1,35 @@
+def leafMirrors = [
+    'https://repo.maven.apache.org/maven2': 'https://maven.aliyun.com/repository/public',
+    'https://repo1.maven.org/maven2': 'https://maven.aliyun.com/repository/public',
+    'https://plugins.gradle.org/m2': 'https://maven.aliyun.com/repository/gradle-plugin'
+]
+
+def leafRewrite = { repos ->
+    try {
+        repos.each { repo ->
+            try {
+                if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+                    def key = repo.url.toString().replaceAll('/+$', '')
+                    if (leafMirrors.containsKey(key)) {
+                        repo.url = leafMirrors[key]
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    } catch (Throwable ignored) {
+    }
+}
+
+beforeSettings { settings ->
+    leafRewrite(settings.pluginManagement.repositories)
+}
+
+allprojects { project ->
+    project.buildscript.repositories.all { repo ->
+        leafRewrite([repo])
+    }
+    project.repositories.all { repo ->
+        leafRewrite([repo])
+    }
+}

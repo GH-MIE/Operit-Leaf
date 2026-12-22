@@ -199,12 +199,27 @@ jobs:
           fi
           ls -la "$dir/debug.keystore"
 
+      - name: Configure Gradle mirrors
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp tools/release/gradle/mirror-init.gradle "$HOME/.gradle/init.d/leaf-mirrors.gradle"
+
       - name: Build Android app
         run: |
           version=$(grep -E '^version:\s*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+\s*$' apps/flutter/app/pubspec.yaml)
           name=$(echo "$version" | sed -E 's/^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/')
           number=$(echo "$version" | sed -E 's/^version:.*\+([0-9]+).*/\1/')
-          python tools/build_scripts/build_flutter_android.py --build-name "$name" --build-number "$number" --enforce-lockfile --skip-signing
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="build-attempt-$attempt.log"
+            if python tools/build_scripts/build_flutter_android.py --build-name "$name" --build-number "$number" --enforce-lockfile --skip-signing 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$attempt" = 3 ] || ! grep -qE 'status code 429|Could not GET|Could not resolve' "$log"; then
+              exit 1
+            fi
+            sleep 30
+          done
 
       - name: Rename artifact
         run: |
