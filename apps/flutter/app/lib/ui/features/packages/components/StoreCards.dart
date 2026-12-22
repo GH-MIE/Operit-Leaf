@@ -179,27 +179,6 @@ class _MarketV2CornerMark extends StatelessWidget {
                 ),
               ),
             ),
-          )SizedBox.square(
-                  dimension: size * 2 / 3,
-                  child: Center(
-                    child: Transform.rotate(
-                      angle: -math.pi / 4,
-                      child: Text(
-                        'v2',
-                        textDirection: TextDirection.ltr,
-                        textScaler: TextScaler.noScaling,
-                        style: TextStyle(
-                          color: colors.onPrimary,
-                          fontSize: size >= 32 ? 10 : 8,
-                          height: 5,
-                          fontWeight: OperitFontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ),
         ),
       ),

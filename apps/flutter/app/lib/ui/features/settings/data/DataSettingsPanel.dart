@@ -1507,17 +1507,6 @@ class _StorageLocationConfirmDialog extends StatelessWidget {
             ),
           ],
         ),
-      )SizedBox(height: 15),
-            _InfoLine(
-              label: l10n.settingsDataRuntimeRoot,
-              value: paths.runtimeRoot,
-            ),
-            _InfoLine(
-              label: l10n.settingsDataWorkspaceRoot,
-              value: paths.workspaceRoot,
-            ),
-          ],
-        ),
       ),
       actions: <Widget>[
         TextButton(
@@ -1643,21 +1632,6 @@ class _StorageLocationEditDialogState
               onBrowse: _selectRuntimeRoot,
             ),
             const SizedBox(height: 15),
-            _StorageRootEditField(
-              controller: _workspaceRootController,
-              label: l10n.settingsDataWorkspaceRoot,
-              onBrowse: _selectWorkspaceRoot,
-            ),
-            if (_errorText != null) ...<Widget>[
-              const SizedBox(height: 15),
-              Text(
-                _errorText!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      )SizedBox(height: 15),
             _StorageRootEditField(
               controller: _workspaceRootController,
               label: l10n.settingsDataWorkspaceRoot,

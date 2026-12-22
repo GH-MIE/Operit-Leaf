@@ -346,23 +346,6 @@ class _TerminalProfilesSettingsState extends State<TerminalProfilesSettings> {
               ],
             ),
           ),
-        )SizedBox(height: 15),
-                  Text(distribution.notice),
-                ],
-                const SizedBox(height: 15),
-                TextFormField(
-                  initialValue: distribution.name,
-                  onChanged: (value) => instanceName = value,
-                  decoration: InputDecoration(
-                    labelText: l10n.terminalProfileName,
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? l10n.terminalProfileNameRequired
-                      : null,
-                ),
-              ],
-            ),
-          ),
         ),
         actions: [
           TextButton(

@@ -434,18 +434,6 @@ class _AddDeviceDialogState extends State<_AddDeviceDialog> {
                         ),
                       ),
                     ),
-                  )SizedBox(width: 15),
-                              Expanded(
-                                child: Text(
-                                  text,
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
                   );
               return Wrap(
                 spacing: 12,
@@ -1071,19 +1059,6 @@ class _RemotePairCodeDialogState extends State<_RemotePairCodeDialog> {
               ),
             ),
             const SizedBox(height: 15),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 15),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PairingErrorText(
-                  error: _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ],
-          ],
-        ),
-      )SizedBox(height: 15),
             if (_error != null) ...<Widget>[
               const SizedBox(height: 15),
               Align(

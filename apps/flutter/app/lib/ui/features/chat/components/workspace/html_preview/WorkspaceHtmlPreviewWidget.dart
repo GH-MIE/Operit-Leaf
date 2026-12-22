@@ -276,35 +276,6 @@ class _WorkspaceHtmlPreviewToolbar extends StatelessWidget {
             const SizedBox(width: 15),
           ],
         ),
-      )SizedBox(width: 5),
-            _WorkspaceHtmlPreviewToolbarButton(
-              tooltip: l10n.back,
-              icon: Icons.arrow_back_rounded,
-              onPressed: canGoBack ? onBack : null,
-            ),
-            _WorkspaceHtmlPreviewToolbarButton(
-              tooltip: l10n.forward,
-              icon: Icons.arrow_forward_rounded,
-              onPressed: canGoForward ? onForward : null,
-            ),
-            _WorkspaceHtmlPreviewToolbarButton(
-              tooltip: l10n.refresh,
-              icon: Icons.refresh_rounded,
-              onPressed: onRefresh,
-            ),
-            const Spacer(),
-            if (isLoading)
-              SizedBox(
-                width: 15,
-                height: 15,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            const SizedBox(width: 15),
-          ],
-        ),
       ),
     );
   }

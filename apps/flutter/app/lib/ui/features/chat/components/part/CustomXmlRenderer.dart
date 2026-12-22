@@ -2106,25 +2106,6 @@ class _WarningStatusRow extends StatelessWidget {
           ],
         ),
       ),
-    )SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                summaryText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error.withValues(alpha: 0.9),
-                ),
-              ),
-            ),
-            if (isStreaming)
-              const Padding(
-                padding: EdgeInsets.only(left: 6),
-                child: StreamingCursor(),
-              ),
-          ],
-        ),
-      ),
     );
 
     if (!canOpenDetail) {

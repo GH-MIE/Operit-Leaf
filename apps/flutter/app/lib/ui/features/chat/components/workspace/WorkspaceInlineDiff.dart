@@ -1229,20 +1229,6 @@ class _SplitDiffCell extends StatelessWidget {
           ),
         ],
       ),
-    )SizedBox(width: 5),
-              Expanded(
-                child: _DiffLineText(
-                  row: row,
-                  colors: colors,
-                  lexer: lexer,
-                  palette: palette,
-                  wrapLines: false,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

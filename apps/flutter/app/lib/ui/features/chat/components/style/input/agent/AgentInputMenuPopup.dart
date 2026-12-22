@@ -660,12 +660,6 @@ class _AgentInputMenuPopupState extends State<AgentInputMenuPopup> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
-              )SizedBox(
-                    width: 15,
-                    height: 15,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
               );
             }
             _cachedData = data;

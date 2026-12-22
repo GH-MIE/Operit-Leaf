@@ -532,10 +532,6 @@ class _CapabilityTags extends StatelessWidget {
           ],
         ],
       ),
-    )SizedBox(width: 5),
-          ],
-        ],
-      ),
     );
   }
 }

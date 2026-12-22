@@ -225,12 +225,6 @@ class Operit1SnapshotImportFlowState extends State<Operit1SnapshotImportFlow> {
                 ],
               ],
             ),
-          )SizedBox(height: 15),
-                  Text(l10n.snapshotImportIssues),
-                  SelectableText(issues.join('\n')),
-                ],
-              ],
-            ),
           ),
           actions: [
             TextButton(

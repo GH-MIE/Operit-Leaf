@@ -66,9 +66,6 @@ class WorkspaceFilePreviewActionBar extends StatelessWidget {
             const SizedBox(width: 5),
           ],
         ),
-      )SizedBox(width: 5),
-          ],
-        ),
       ),
     );
   }

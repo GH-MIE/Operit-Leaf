@@ -251,16 +251,6 @@ extension _ComposeInteractiveNodes on _ComposeProgramExecutorState {
           ),
         ],
       ),
-    )SizedBox(
-                  width: 15,
-                  height: 15,
-                  child: FittedBox(child: _slotInline('thumbContent')),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -991,17 +991,6 @@ class _ClassicAttachmentStrip extends StatelessWidget {
           );
         },
       ),
-    )SizedBox(width: 5),
-        itemBuilder: (context, index) {
-          final attachment = attachments[index];
-          return _ClassicAttachmentChip(
-            attachment: attachment,
-            colorScheme: colorScheme,
-            onRemoveAttachment: onRemoveAttachment,
-            onPreviewAttachment: onPreviewAttachment,
-          );
-        },
-      ),
     );
   }
 }
@@ -1091,27 +1080,6 @@ class _ClassicAttachmentChip extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 5),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 80),
-                  child: Text(
-                    attachment.fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                _ClassicAttachmentRemoveButton(
-                  tooltip: context.l10n.close,
-                  color: colorScheme.onSurfaceVariant,
-                  onTap: onRemoveAttachment == null
-                      ? null
-                      : () => onRemoveAttachment!(attachment.filePath),
-                ),
-              ],
-            ),
-          )SizedBox(width: 5),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 80),
                   child: Text(

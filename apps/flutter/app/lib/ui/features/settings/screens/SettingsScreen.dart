@@ -357,33 +357,6 @@ class _SettingsSidebarHeader extends StatelessWidget {
           ],
         ),
       ),
-    )SizedBox(width: 5),
-              SizedBox(
-                width: 45,
-                height: 45,
-                child: IconButton(
-                  onPressed: onGoBack,
-                  icon: Icon(Icons.arrow_back_rounded, color: foregroundColor),
-                  tooltip: 'Back',
-                ),
-              ),
-            ] else
-              const SizedBox(width: 15),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: foregroundColor,
-                  fontWeight: OperitFontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(width: 15),
-          ],
-        ),
-      ),
     );
   }
 }

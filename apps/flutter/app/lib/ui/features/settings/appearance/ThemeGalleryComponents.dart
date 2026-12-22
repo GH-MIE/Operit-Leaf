@@ -735,25 +735,6 @@ class _UnifiedSecondaryAction extends StatelessWidget {
                   ],
                 ),
               ),
-            )SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          label!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color:
-                                labelColor ??
-                                scheme.onSurface.withValues(alpha: 0.90),
-                            fontWeight: OperitFontWeight.medium,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
             ),
           ),
         ),

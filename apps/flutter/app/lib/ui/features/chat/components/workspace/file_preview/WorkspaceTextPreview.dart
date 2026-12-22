@@ -263,11 +263,6 @@ class _WorkspaceTextPreviewState extends State<WorkspaceTextPreview> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
-              )SizedBox.square(
-                    dimension: 15,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
               )
             else
               _buildToolbarButton(

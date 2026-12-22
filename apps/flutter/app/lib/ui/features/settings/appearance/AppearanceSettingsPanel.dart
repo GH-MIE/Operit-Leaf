@@ -1969,21 +1969,6 @@ class _EditorHeaderActionButton extends StatelessWidget {
                 ],
               ),
             ),
-          )SizedBox(width: 5),
-                    Text(
-                      label!,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: accent
-                            ? satin.primaryLabelColor
-                            : scheme.onSurface,
-                        fontWeight: OperitFontWeight.medium,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
           ),
         ),
       ),

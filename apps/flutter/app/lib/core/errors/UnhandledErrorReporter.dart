@@ -179,13 +179,6 @@ class UnhandledErrorDialog extends StatelessWidget {
             ),
           ],
         ),
-      )SizedBox(height: 15),
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.4,
-              child: _ErrorDetails(report: report),
-            ),
-          ],
-        ),
       ),
       actions: <Widget>[
         TextButton.icon(

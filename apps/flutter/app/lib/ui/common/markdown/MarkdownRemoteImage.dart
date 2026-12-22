@@ -391,11 +391,6 @@ class _MarkdownImageStatus extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ),
-      )SizedBox.square(
-            dimension: 15,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
       );
     }
     return Padding(

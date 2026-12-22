@@ -371,26 +371,6 @@ class _UserscriptItemActions extends StatelessWidget {
           ),
         ],
       ),
-    )SizedBox(
-                    width: 15,
-                    height: 15,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.system_update_alt_rounded, size: 18),
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-            padding: EdgeInsets.zero,
-          ),
-          IconButton(
-            tooltip: context.l10n.delete,
-            onPressed: onRemove,
-            icon: const Icon(Icons.delete_outline_rounded, size: 18),
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-            padding: EdgeInsets.zero,
-          ),
-        ],
-      ),
     );
   }
 }

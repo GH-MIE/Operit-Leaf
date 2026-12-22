@@ -323,15 +323,6 @@ class _BoundChatsMetricTile extends StatelessWidget {
                           ),
                         ],
                       ),
-                    )SizedBox(
-                            alignment: AlignmentDirectional.centerStart,
-                            widthFactor: ratio,
-                            child: ColoredBox(
-                              color: scheme.primary.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ],

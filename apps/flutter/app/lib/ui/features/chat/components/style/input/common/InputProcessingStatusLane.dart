@@ -90,22 +90,6 @@ class InputProcessingStatusLane extends StatelessWidget {
             ),
         ],
       ),
-    )SizedBox(
-                          key: ValueKey('summary-processing-indicator'),
-                          width: 15,
-                          height: 15,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 5),
-                      ],
-                      Flexible(child: Text(status, style: textStyle)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

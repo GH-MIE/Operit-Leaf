@@ -1165,18 +1165,6 @@ class _ThinkingNoteRow extends StatelessWidget {
             ),
           ],
         ),
-      )SizedBox(width: 5),
-            Text('${l10n.thinkingLevelLabel}:', style: textTheme.bodySmall),
-            const SizedBox(width: 5),
-            Text(
-              text,
-              style: textTheme.bodySmall!.copyWith(
-                color: colorScheme.primary,
-                fontWeight: OperitFontWeight.bold,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -2353,12 +2341,6 @@ class _DelayedLoadingSpinnerState extends State<_DelayedLoadingSpinner> {
           opacity: _visible ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 140),
           child: const SizedBox.square(
-            dimension: 25,
-            child: CircularProgressIndicator(strokeWidth: 2.2),
-          ),
-        ),
-      ),
-    )SizedBox.square(
             dimension: 25,
             child: CircularProgressIndicator(strokeWidth: 2.2),
           ),

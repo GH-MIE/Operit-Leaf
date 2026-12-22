@@ -89,20 +89,6 @@ class MediaParticipantGrid extends StatelessWidget {
                     ],
                   ],
                 ),
-              )SizedBox(width: gap),
-                      Expanded(
-                        child: _ParticipantTile(
-                          key: ValueKey(
-                            'media-participant-${rowMembers[row][column].id}',
-                          ),
-                          participant: rowMembers[row][column],
-                          active:
-                              rowMembers[row][column].id == activeParticipantId,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ],
           ],

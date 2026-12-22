@@ -95,38 +95,6 @@ class WorkspaceTabStrip extends StatelessWidget {
           ),
         ],
       ),
-    )SizedBox(
-              width: double.infinity,
-              height: 25,
-              child: _WorkspaceTabScroller(
-                tabs: tabs,
-                selectedIndex: selectedIndex,
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-                spacing: 4,
-                itemBuilder: (context, index) {
-                  final tab = tabs[index];
-                  final selected = index == selectedIndex;
-                  final button = _WorkspaceTabButton(
-                    tab: tab,
-                    title: _tabTitle(l10n, tab),
-                    selected: selected,
-                    onTap: () {
-                      onSelected(index);
-                    },
-                    onClose: tab.closable
-                        ? () {
-                            onClosed(index);
-                          }
-                        : null,
-                    onOpenWith: _openWithAction(tab),
-                  );
-                  return _wrapTab(context, tab, button);
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

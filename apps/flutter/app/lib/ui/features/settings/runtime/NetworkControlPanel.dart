@@ -600,28 +600,6 @@ class _NetworkControlPanelState extends State<NetworkControlPanel> {
               ],
             ),
           ),
-        )SizedBox(height: 15),
-                Text(
-                  record.accepted
-                      ? l10n.settingsRuntimeControlAuditAccepted
-                      : l10n.settingsRuntimeControlAuditRejected,
-                ),
-                Text(_auditTime(record.recordedAt)),
-                Text(
-                  '${l10n.settingsRuntimeControlAuditIssuer}: ${deviceLabel(record.issuerNodeId)}',
-                ),
-                const Divider(height: 24),
-                Text(
-                  l10n.settingsRuntimeControlAuditDetails,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                const SizedBox(height: 5),
-                SelectableText(
-                  const JsonEncoder.withIndent('  ').convert(record.toJson()),
-                ),
-              ],
-            ),
-          ),
         ),
         actions: <Widget>[
           TextButton(
@@ -946,31 +924,6 @@ class _IdentityEditorState extends State<_IdentityEditor> {
                 ),
               ),
               const SizedBox(height: 15),
-              for (final choice in widget.choices)
-                CheckboxListTile(
-                  dense: true,
-                  value: _selected.contains(choice.value),
-                  title: Text(choice.label),
-                  onChanged: (value) => setState(() {
-                    if (value == true) {
-                      if (choice.value == '*') {
-                        _selected
-                          ..clear()
-                          ..add(choice.value);
-                      } else {
-                        _selected
-                          ..remove('*')
-                          ..add(choice.value);
-                      }
-                    } else {
-                      _selected.remove(choice.value);
-                    }
-                  }),
-                ),
-            ],
-          ),
-        ),
-      )SizedBox(height: 15),
               for (final choice in widget.choices)
                 CheckboxListTile(
                   dense: true,

@@ -381,12 +381,6 @@ class _AboutHeroContributionStageState
                           floatingBadge,
                         ],
                       ),
-                    )SizedBox(height: 5),
-                          orbitCanvas,
-                          const SizedBox(height: 5),
-                          floatingBadge,
-                        ],
-                      ),
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24),

@@ -277,19 +277,6 @@ class _FlowConnector extends StatelessWidget {
             ),
           ],
         ),
-      )SizedBox(
-              widthFactor: fill,
-              alignment: Alignment.centerLeft,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -95,19 +95,6 @@ class _WorkspaceCreateDialogState extends State<WorkspaceCreateDialog> {
             ],
           ),
         ),
-      )SizedBox(height: 15),
-              Text(l10n.workspaceCreateDualScopeHint),
-              if (_dialogError != null) ...<Widget>[
-                const SizedBox(height: 15),
-                Text(
-                  _dialogError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 15),
-            ],
-          ),
-        ),
       ),
       actions: <Widget>[
         TextButton(
