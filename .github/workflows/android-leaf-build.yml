@@ -78,10 +78,10 @@ jobs:
           name: android-runtime-${{ github.sha }}
           path: apps/flutter/app/android/app/src/main
 
-      - name: Cache Cargo build output
-        uses: actions/cache@v4
+      - name: Restore Cargo build output
+        id: cargo-cache
+        uses: actions/cache/restore@v4
         with:
-          save-always: true
           path: |
             apps/flutter/native/operit-flutter-bridge/target
             core/crates/proxy/local/target
@@ -89,30 +89,34 @@ jobs:
           restore-keys: |
             leaf-cargo-${{ runner.os }}-${{ hashFiles('apps/flutter/native/operit-flutter-bridge/Cargo.lock', 'core/Cargo.lock') }}-
 
-      - name: Cache prepared Android V8
-        uses: actions/cache@v4
+      - name: Restore prepared Android V8
+        id: v8-cache
+        uses: actions/cache/restore@v4
         with:
-          save-always: true
           path: tools/release/work/android-v8
           key: leaf-v8-${{ runner.os }}-${{ hashFiles('tools/build_scripts/prepare_android_v8.py', 'apps/flutter/native/operit-flutter-bridge/Cargo.lock') }}
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v4
         with:
-          save-always: true
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: leaf-gradle-${{ runner.os }}-${{ hashFiles('apps/flutter/app/android/**/*.gradle.kts', 'apps/flutter/app/android/**/gradle-wrapper.properties', 'apps/flutter/app/android/settings.gradle.kts') }}
+          restore-keys: |
+            leaf-gradle-${{ runner.os }}-
 
-      - name: Cache Flutter SDK and pub
-        uses: actions/cache@v4
+      - name: Restore Flutter SDK and pub cache
+        id: flutter-cache
+        uses: actions/cache/restore@v4
         with:
-          save-always: true
           path: |
             ~/.pub-cache
             apps/flutter/app/.fvm
           key: leaf-flutter-${{ runner.os }}-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock') }}
+          restore-keys: |
+            leaf-flutter-${{ runner.os }}-
 
       - name: Install bootstrap Dart
         uses: dart-lang/setup-dart@v1
@@ -188,14 +192,19 @@ jobs:
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
           cd apps/flutter/app && fvm install --skip-pub-get
 
-      - name: Ensure debug keystore for unsigned builds
+      - name: Prepare unsigned signing
         run: |
-          dir="$HOME/.config/.android"
+          dir="$HOME/.android"
           mkdir -p "$dir"
           if [ ! -f "$dir/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$dir/debug.keystore" -storetype PKCS12 \
+            keytool -genkeypair -keystore "$dir/debug.keystore" -storetype PKCS12 \
               -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          props=apps/flutter/app/android/local.properties
+          touch "$props"
+          if ! grep -q '^RELEASE_STORE_FILE=' "$props"; then
+            printf 'RELEASE_STORE_FILE=%s\nRELEASE_STORE_PASSWORD=android\nRELEASE_KEY_ALIAS=androiddebugkey\nRELEASE_KEY_PASSWORD=android\n' "$dir/debug.keystore" >> "$props"
           fi
           ls -la "$dir/debug.keystore"
 
@@ -246,3 +255,41 @@ jobs:
           tag="leaf-$version"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Operit Leaf $version" --notes "Android arm64-v8a build from ${GITHUB_SHA}" --prerelease
           gh release upload "$tag" "$apk" --clobber
+
+      - name: Save Cargo build output
+        if: always() && steps.cargo-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            apps/flutter/native/operit-flutter-bridge/target
+            core/crates/proxy/local/target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+      - name: Save prepared Android V8
+        if: always() && steps.v8-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: tools/release/work/android-v8
+          key: ${{ steps.v8-cache.outputs.cache-primary-key }}
+
+      - name: Save Gradle cache
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
+      - name: Save Flutter SDK and pub cache
+        if: always() && steps.flutter-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.pub-cache
+            apps/flutter/app/.fvm
+          key: ${{ steps.flutter-cache.outputs.cache-primary-key }}
