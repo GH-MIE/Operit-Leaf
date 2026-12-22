@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "Operit Leaf"
+    },
+    {
+      "name": "app_name_debug",
+      "value": "Operit Leaf Debug"
+    }
+  ]
+}

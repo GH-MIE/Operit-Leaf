@@ -1,0 +1,233 @@
+name: Android Leaf Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Android terminal runtime
+        id: runtime-cache
+        uses: actions/cache@v4
+        with:
+          save-always: true
+          path: |
+            apps/flutter/app/android/app/src/main/jniLibs
+            apps/flutter/app/android/app/src/main/assets/android-runtime
+          key: leaf-android-runtime-${{ hashFiles('tools/runtime/android/**') }}
+
+      - name: Install Android runtime build tools
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison build-essential bzip2 ca-certificates curl diffutils flex gawk gzip patch pkg-config tar unzip xz-utils
+
+      - name: Fetch Android runtime sources
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/runtime/android/fetch_sources.ps1
+
+      - name: Fetch Android NDK
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: bash tools/runtime/android/fetch_ndk_wsl.sh
+
+      - name: Build Android terminal runtime
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_NDK_HOME="$HOME/.cache/operit-android-runtime/android-ndk-r29-beta4"
+          bash tools/runtime/android/build_android_tools_wsl.sh
+          bash tools/runtime/android/build_alpine_rootfs_wsl.sh
+
+      - name: Upload Android terminal runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-runtime-${{ github.sha }}
+          path: |
+            apps/flutter/app/android/app/src/main/jniLibs/arm64-v8a/libbash.so
+            apps/flutter/app/android/app/src/main/jniLibs/arm64-v8a/liboperit_busybox.so
+            apps/flutter/app/android/app/src/main/jniLibs/arm64-v8a/liboperit_loader.so
+            apps/flutter/app/android/app/src/main/jniLibs/arm64-v8a/liboperit_proot.so
+            apps/flutter/app/android/app/src/main/assets/android-runtime/arm64-v8a/rootfs.tar.gz.bin
+            apps/flutter/app/android/app/src/main/assets/android-runtime/arm64-v8a/rootfs.tar.gz.bin.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  build-android:
+    needs: build-android-runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      RUSTFLAGS: -Awarnings
+      RUST_TOOLCHAIN_VERSION: 1.95.0
+      FVM_VERSION: 4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Android terminal runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: android-runtime-${{ github.sha }}
+          path: apps/flutter/app/android/app/src/main
+
+      - name: Cache Cargo build output
+        uses: actions/cache@v4
+        with:
+          save-always: true
+          path: |
+            apps/flutter/native/operit-flutter-bridge/target
+            core/crates/proxy/local/target
+          key: leaf-cargo-${{ runner.os }}-${{ hashFiles('apps/flutter/native/operit-flutter-bridge/**/*.rs', 'apps/flutter/native/operit-flutter-bridge/Cargo.toml', 'apps/flutter/native/operit-flutter-bridge/Cargo.lock', 'core/**/*.rs', 'core/Cargo.lock') }}
+          restore-keys: |
+            leaf-cargo-${{ runner.os }}-${{ hashFiles('apps/flutter/native/operit-flutter-bridge/Cargo.lock', 'core/Cargo.lock') }}-
+
+      - name: Cache prepared Android V8
+        uses: actions/cache@v4
+        with:
+          save-always: true
+          path: tools/release/work/android-v8
+          key: leaf-v8-${{ runner.os }}-${{ hashFiles('tools/build_scripts/prepare_android_v8.py', 'apps/flutter/native/operit-flutter-bridge/Cargo.lock') }}
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          save-always: true
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: leaf-gradle-${{ runner.os }}-${{ hashFiles('apps/flutter/app/android/**/*.gradle.kts', 'apps/flutter/app/android/**/gradle-wrapper.properties', 'apps/flutter/app/android/settings.gradle.kts') }}
+
+      - name: Cache Flutter SDK and pub
+        uses: actions/cache@v4
+        with:
+          save-always: true
+          path: |
+            ~/.pub-cache
+            apps/flutter/app/.fvm
+          key: leaf-flutter-${{ runner.os }}-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock') }}
+
+      - name: Install bootstrap Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.11.5
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Link SDK cmake for NDK builds
+        run: |
+          sdk="$ANDROID_HOME"
+          if [ -z "$sdk" ]; then sdk="$ANDROID_SDK_ROOT"; fi
+          mkdir -p "$sdk/cmake/3.22.1/bin"
+          ln -sf "$(command -v cmake)" "$sdk/cmake/3.22.1/bin/cmake"
+          ln -sf "$(command -v ninja)" "$sdk/cmake/3.22.1/bin/ninja"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN_VERSION }}
+          targets: aarch64-linux-android
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang lld emscripten
+
+      - name: Install LLVM 21 toolchain
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/llvm.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm21.list
+          sudo apt-get update
+          sudo apt-get install -y llvm-21-dev
+
+      - name: Locate libclang for bindgen
+        run: |
+          libclang_dir="$(dirname "$(find /usr/lib/llvm-*/lib /usr/lib /usr/local/lib -name 'libclang-*.so' 2>/dev/null | sort -V | tail -n 1)")"
+          if [ -z "$libclang_dir" ] || [ ! -d "$libclang_dir" ]; then
+            echo "libclang shared library not found after install" >&2
+            exit 1
+          fi
+          echo "Found libclang at $libclang_dir"
+          echo "OPERIT_LIBCLANG_DIR=$libclang_dir" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$libclang_dir" >> "$GITHUB_ENV"
+
+      - name: Prepare plugin build tools
+        run: |
+          python -m venv .venv
+          corepack enable
+          npm install --prefix .ci-tools/typescript --no-audit --no-fund typescript@5.9.3
+
+      - name: Bundle models.dev catalog
+        run: python3 tools/build_scripts/models_dev_bundle.py
+
+      - name: Generate Dart proxy artifacts
+        run: |
+          cargo check --manifest-path core/crates/proxy/local/Cargo.toml --quiet
+          test -f apps/flutter/app/lib/core/proxy/generated/CoreProxyClients.g.dart
+          test -f apps/flutter/app/lib/core/proxy/generated/CoreProxyModels.g.dart
+
+      - name: Install FVM and project Flutter SDK
+        run: |
+          dart pub global activate fvm $FVM_VERSION
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          cd apps/flutter/app && fvm install --skip-pub-get
+
+      - name: Ensure debug keystore for unsigned builds
+        run: |
+          dir="$HOME/.config/.android"
+          mkdir -p "$dir"
+          if [ ! -f "$dir/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$dir/debug.keystore" -storetype PKCS12 \
+              -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          ls -la "$dir/debug.keystore"
+
+      - name: Build Android app
+        run: |
+          version=$(grep -E '^version:\s*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+\s*$' apps/flutter/app/pubspec.yaml)
+          name=$(echo "$version" | sed -E 's/^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/')
+          number=$(echo "$version" | sed -E 's/^version:.*\+([0-9]+).*/\1/')
+          python tools/build_scripts/build_flutter_android.py --build-name "$name" --build-number "$number" --enforce-lockfile --skip-signing
+
+      - name: Rename artifact
+        run: |
+          src=$(ls tools/release/dist/operit*-app-android-arm64-v8a-*.apk | head -n 1)
+          test -n "$src"
+          version=$(basename "$src" | sed -E 's/^operit(-leaf)?-app-android-arm64-v8a-(.+\.apk)$/\2/')
+          mkdir -p leaf-dist
+          cp "$src" "leaf-dist/operit-leaf-app-android-arm64-v8a-$version"
+
+      - name: Upload Leaf artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: operit-leaf-app-android-arm64-v8a
+          path: leaf-dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Leaf release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls leaf-dist/*.apk | head -n 1)
+          version=$(basename "$apk" | sed -E 's/^operit-leaf-app-android-arm64-v8a-(.+)[.]apk$/\1/')
+          tag="leaf-$version"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Operit Leaf $version" --notes "Android arm64-v8a build from ${GITHUB_SHA}" --prerelease
+          gh release upload "$tag" "$apk" --clobber

@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Operit Leaf · Спецвозможности</string>
+    <string name="service_description">Позволяет Operit Leaf находить системные окна, читать структуру их интерфейсов и взаимодействовать с выбранным окном.</string>
+    <string name="brand_name">Operit Leaf · Спецвозможности</string>
+    <string name="provider_label">Дополнение для Operit Leaf</string>
+    <string name="hero_title">Управление экраном через Operit Leaf</string>
+    <string name="hero_description">Подключите службу, чтобы Operit Leaf мог читать интерфейсы и выполнять запрошенные вами действия.</string>
+    <string name="open_settings">Включить спецвозможности</string>
+    <string name="manage_settings">Настроить спецвозможности</string>
+    <string name="status_enabled">Служба подключена</string>
+    <string name="status_disabled">Служба отключена</string>
+    <string name="badge_enabled">●  СЛУЖБА ПОДКЛЮЧЕНА</string>
+    <string name="badge_disabled">●  ОЖИДАНИЕ ДОСТУПА</string>
+    <string name="description_enabled">Служба подключена. Вернитесь в Operit Leaf, чтобы использовать инструменты управления экраном.</string>
+    <string name="description_disabled">Включите службу в настройках Android, чтобы Operit Leaf мог работать с экраном.</string>
+    <string name="steps_title">Подключение службы</string>
+    <string name="step_one_title">Разрешите системный доступ</string>
+    <string name="step_one_description">Нажмите кнопку выше, ознакомьтесь с рисками и включите службу Operit Leaf в системных настройках.</string>
+    <string name="step_two_title">Вернитесь в Operit Leaf</string>
+    <string name="step_two_description">Инструменты управления экраном позволяют читать интерфейсы, нажимать, прокручивать и вводить текст.</string>
+    <string name="control_title">Управление доступом</string>
+    <string name="control_description">Служба позволяет Operit Leaf читать содержимое экрана и выполнять действия. Её можно отключить в системных настройках спецвозможностей.</string>
+    <string name="version_label">Версия службы %1$s · Operit Leaf</string>
+    <string name="crash_title">Служба спецвозможностей Operit Leaf остановлена</string>
+    <string name="crash_description">Скопируйте отчёт, чтобы поделиться сведениями об ошибке. Затем можно снова открыть приложение через меню Android.</string>
+    <string name="crash_copy">Скопировать сведения об ошибке</string>
+    <string name="crash_dismiss">Закрыть и удалить отчёт</string>
+</resources>
