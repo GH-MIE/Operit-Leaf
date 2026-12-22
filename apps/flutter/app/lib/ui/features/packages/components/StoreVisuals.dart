@@ -703,7 +703,7 @@ class StoreSegmentedTabs extends StatelessWidget {
                                       ),
                               child: IconTheme.merge(
                                 data: IconThemeData(
-                          15      size: 16,
+                                  size: 16,
                                   color: index == selectedIndex
                                       ? selectedForeground
                                       : colorScheme.onSurfaceVariant,
