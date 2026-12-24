@@ -81,19 +81,19 @@ static void register_plugin_sdk_activation() {
   g_autoptr(GError) error = nullptr;
   g_autofree gchar* executable = g_file_read_link("/proc/self/exe", &error);
   if (executable == nullptr) {
-    g_error("Cannot resolve Operit activation executable: %s", error->message);
+    g_error("Cannot resolve Leaf activation executable: %s", error->message);
   }
   g_autofree gchar* directory = g_build_filename(
       g_get_user_data_dir(), "dbus-1", "services", nullptr);
   if (g_mkdir_with_parents(directory, 0700) != 0) {
-    g_error("Cannot create Operit D-Bus activation directory");
+    g_error("Cannot create Leaf D-Bus activation directory");
   }
   g_autofree gchar* quoted = g_shell_quote(executable);
   g_autofree gchar* content = g_strdup_printf(
       "[D-BUS Service]\nName=" OPERIT_PLUGIN_SDK_BUS_NAME "\nExec=%s --plugin-sdk\n", quoted);
   g_autofree gchar* path = g_build_filename(directory, OPERIT_PLUGIN_SDK_BUS_NAME ".service", nullptr);
   if (!g_file_set_contents(path, content, -1, &error)) {
-    g_error("Cannot register Operit D-Bus activation: %s", error->message);
+    g_error("Cannot register Leaf D-Bus activation: %s", error->message);
   }
 }
 
@@ -102,12 +102,12 @@ static void register_data_rescue_desktop_entry() {
   g_autoptr(GError) error = nullptr;
   g_autofree gchar* executable = g_file_read_link("/proc/self/exe", &error);
   if (executable == nullptr) {
-    g_error("Cannot resolve Operit data rescue executable: %s", error->message);
+    g_error("Cannot resolve Leaf data rescue executable: %s", error->message);
   }
   g_autofree gchar* directory = g_build_filename(
       g_get_user_data_dir(), "applications", nullptr);
   if (g_mkdir_with_parents(directory, 0700) != 0) {
-    g_error("Cannot create Operit desktop entry directory");
+    g_error("Cannot create Leaf desktop entry directory");
   }
   g_autofree gchar* quoted = quote_desktop_exec_argument(executable);
   g_autofree gchar* content = g_strdup_printf(
@@ -116,7 +116,7 @@ static void register_data_rescue_desktop_entry() {
   g_autofree gchar* path = g_build_filename(
       directory, OPERIT_APP_DATA_DIRECTORY "-data-rescue.desktop", nullptr);
   if (!g_file_set_contents(path, content, -1, &error)) {
-    g_error("Cannot register Operit data rescue desktop entry: %s", error->message);
+    g_error("Cannot register Leaf data rescue desktop entry: %s", error->message);
   }
 }
 
@@ -263,7 +263,7 @@ static void my_application_init(MyApplication* self) {
 MyApplication* my_application_new() {
   if (!g_setenv("OPERIT_PLUGIN_SDK_INSTANCE", OPERIT_PLUGIN_SDK_INSTANCE, TRUE) ||
       !g_setenv("OPERIT_DEBUG_VARIANT", OPERIT_DEBUG_ENV_VALUE, TRUE)) {
-    g_error("Cannot set the Operit Host identity");
+    g_error("Cannot set the Leaf Host identity");
   }
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its

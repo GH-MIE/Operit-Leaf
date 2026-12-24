@@ -274,7 +274,7 @@ class RuntimeBootstrapBrandText extends StatelessWidget {
           stops: const <double>[0, 0.56, 1],
         ).createShader(bounds);
       },
-      child: Text('Operit', textAlign: TextAlign.center, style: textStyle),
+      child: Text('Leaf', textAlign: TextAlign.center, style: textStyle),
     );
   }
 }

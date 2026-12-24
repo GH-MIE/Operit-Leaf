@@ -128,7 +128,7 @@ add_custom_command(OUTPUT "${OPERIT_PLUGIN_SYNC_STAMP}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles"
   COMMAND "${CMAKE_COMMAND}" -E touch "${OPERIT_PLUGIN_SYNC_STAMP}"
   DEPENDS ${OPERIT_PLUGIN_SYNC_INPUTS}
-  COMMENT "Synchronizing Operit plugin packages"
+  COMMENT "Synchronizing Leaf plugin packages"
   VERBATIM
 )
 add_custom_target(sync_operit_plugins DEPENDS "${OPERIT_PLUGIN_SYNC_STAMP}")
@@ -216,7 +216,7 @@ add_custom_command(
     "${CMAKE_CURRENT_SOURCE_DIR}/operit_flutter_bridge_build.cmake"
     "${OPERIT_REPO_ROOT}/tools/build_scripts/cargo_build.py"
     ${OPERIT_NATIVE_INPUTS}
-  COMMENT "Building the Operit Flutter Rust bridge"
+  COMMENT "Building the Leaf Flutter Rust bridge"
   VERBATIM
 )
 add_custom_target(operit_flutter_bridge

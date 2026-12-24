@@ -711,7 +711,7 @@ class _ProviderCustomHeadersEditorState
   static const List<(String label, String key, String value)> _presets =
       <(String, String, String)>[
         ('User-Agent (Chrome)', 'User-Agent', 'Mozilla/5.0'),
-        ('OpenRouter App Title', 'X-Title', 'Operit2'),
+        ('OpenRouter App Title', 'X-Title', 'Leaf'),
         ('OpenRouter Referer', 'HTTP-Referer', 'https://operit.app'),
         (
           'Anthropic 1M Context Beta',

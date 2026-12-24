@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 object AndroidHostSecretStore {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-    private const val KEY_ALIAS = "Operit2.HostSecretStore"
+    private const val KEY_ALIAS = "Leaf.HostSecretStore"
     private const val PREFERENCES_NAME = "operit_host_secret_store"
     private const val DATA_SUFFIX = ".data"
     private const val IV_SUFFIX = ".iv"

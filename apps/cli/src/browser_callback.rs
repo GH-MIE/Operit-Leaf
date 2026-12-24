@@ -146,7 +146,7 @@ fn readLoopbackCompletion(
     writeLoopbackResponse(
         &mut stream,
         "200 OK",
-        "Browser callback complete. You can return to Operit.",
+        "Browser callback complete. You can return to Leaf.",
     )?;
     Ok(Some(completionUrl.to_string()))
 }

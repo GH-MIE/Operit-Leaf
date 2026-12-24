@@ -1,6 +1,6 @@
 {
-  "name": "Operit Leaf Debug",
-  "short_name": "Operit Leaf Debug",
+  "name": "Leaf Debug",
+  "short_name": "Leaf Debug",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0175C2",

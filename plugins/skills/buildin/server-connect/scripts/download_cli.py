@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 # Requires the server's actual supported architecture instead of guessing a release asset.
 def release_asset(version, system, machine):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version):
-        raise ValueError("Expected an exact Operit release version")
+        raise ValueError("Expected an exact Leaf release version")
     if system != "Linux":
         raise ValueError("This downloader supports Linux servers")
     architectures = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}

@@ -45,7 +45,7 @@ function commands(text) {
 }
 
 /** Confirms every include stays in the plugin tree and names an existing resource. */
-test('Operit 插件开发套件 bundles the current workflow and types', () => {
+test('Leaf 插件开发套件 bundles the current workflow and types', () => {
   const includes = JSON.parse(source(skillDirectory + 'skill.include.json')).includes;
   const workflow = includes.filter(include => include.target === 'references/PLUGIN_CREATION_WORKFLOW.md');
   assert.equal(workflow.length, 1);
@@ -60,7 +60,7 @@ test('Operit 插件开发套件 bundles the current workflow and types', () => {
 });
 
 /** Prevents installation/update from traversing and materializing every plugin archive. */
-test('Operit 插件开发套件 references live VFS installations without bundled package examples', () => {
+test('Leaf 插件开发套件 references live VFS installations without bundled package examples', () => {
   const includes = JSON.parse(source(skillDirectory + 'skill.include.json')).includes;
   assert.deepEqual(includes.map(include => include.target), [
     'references/PLUGIN_CREATION_WORKFLOW.md', 'references/SCRIPT_DEV_GUIDE.md',

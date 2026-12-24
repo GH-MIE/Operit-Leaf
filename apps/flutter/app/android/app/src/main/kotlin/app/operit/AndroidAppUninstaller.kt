@@ -32,7 +32,7 @@ internal class AndroidAppUninstaller(private val activity: Activity) {
             check(!released) { "The Android uninstall owner has been released" }
             check(pending == null) { "An application uninstall request is already active" }
             val code = nextRequestCode.getAndIncrement()
-            check(code <= 0xffff) { "Android uninstall request codes exhausted; reopen Operit" }
+            check(code <= 0xffff) { "Android uninstall request codes exhausted; reopen Leaf" }
             Request(code).also { pending = it }
         }
         try {

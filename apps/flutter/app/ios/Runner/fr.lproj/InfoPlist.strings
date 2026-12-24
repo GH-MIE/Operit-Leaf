@@ -1,8 +1,8 @@
 "Data Rescue" = "Récupération des données";
-"NSBluetoothAlwaysUsageDescription" = "Operit Leaf utilise le Bluetooth pour détecter les appareils à proximité et s’y connecter afin de communiquer avec eux et de les contrôler.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Operit Leaf utilise votre position actuelle pour l’ajouter à une conversation lorsque vous le demandez.";
-"NSLocationWhenInUseUsageDescription" = "Operit utilise votre position actuelle uniquement lorsque vous demandez à la joindre.";
-"NSPhotoLibraryAddUsageDescription" = "Operit enregistre les images dans votre photothèque lorsque vous choisissez « Enregistrer l’image » dans le menu de partage.";
-"NSCameraUsageDescription" = "Operit Leaf utilise la caméra pour scanner les codes de connexion des appareils et prendre des photos à joindre aux conversations.";
-"NSLocalNetworkUsageDescription" = "Operit Leaf utilise le réseau local pour détecter les appareils à proximité dans votre espace d’appareils et s’y connecter.";
-"NSMicrophoneUsageDescription" = "Operit Leaf enregistre la parole pour la transcrire en texte.";
+"NSBluetoothAlwaysUsageDescription" = "Leaf utilise le Bluetooth pour détecter les appareils à proximité et s’y connecter afin de communiquer avec eux et de les contrôler.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Leaf utilise votre position actuelle pour l’ajouter à une conversation lorsque vous le demandez.";
+"NSLocationWhenInUseUsageDescription" = "Leaf utilise votre position actuelle uniquement lorsque vous demandez à la joindre.";
+"NSPhotoLibraryAddUsageDescription" = "Leaf enregistre les images dans votre photothèque lorsque vous choisissez « Enregistrer l’image » dans le menu de partage.";
+"NSCameraUsageDescription" = "Leaf utilise la caméra pour scanner les codes de connexion des appareils et prendre des photos à joindre aux conversations.";
+"NSLocalNetworkUsageDescription" = "Leaf utilise le réseau local pour détecter les appareils à proximité dans votre espace d’appareils et s’y connecter.";
+"NSMicrophoneUsageDescription" = "Leaf enregistre la parole pour la transcrire en texte.";

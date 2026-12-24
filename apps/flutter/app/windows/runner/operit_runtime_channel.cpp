@@ -181,7 +181,7 @@ bool DecodeNotificationQueryComponent(const std::string& encoded,
   return true;
 }
 
-/// Parses one Operit notification protocol URI into the Flutter activation schema.
+/// Parses one Leaf notification protocol URI into the Flutter activation schema.
 bool ParseNotificationActivationUri(const std::string& uri,
                                     flutter::EncodableMap* activation) {
   if (activation == nullptr) {
@@ -325,7 +325,7 @@ bool ResolveWindowsDefaultStorageRoots(std::string* runtime_root,
       ::GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
   if (required == 0) {
     if (error != nullptr) {
-      *error = "APPDATA is required for Operit Leaf runtime storage";
+      *error = "APPDATA is required for Leaf runtime storage";
     }
     return false;
   }
@@ -334,7 +334,7 @@ bool ResolveWindowsDefaultStorageRoots(std::string* runtime_root,
       ::GetEnvironmentVariableW(L"APPDATA", app_data.data(), required);
   if (written == 0 || written >= required) {
     if (error != nullptr) {
-      *error = "Unable to read APPDATA for Operit Leaf runtime storage";
+      *error = "Unable to read APPDATA for Leaf runtime storage";
     }
     return false;
   }

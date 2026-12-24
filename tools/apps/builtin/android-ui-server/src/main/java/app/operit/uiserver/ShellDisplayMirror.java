@@ -30,7 +30,7 @@ final class ShellDisplayMirror implements AutoCloseable {
             if (Build.VERSION.SDK_INT >= 31) {
                 Class<?> builderType = Class.forName("android.hardware.display.VirtualDisplayConfig$Builder");
                 Object builder = builderType.getConstructor(String.class, int.class, int.class, int.class)
-                        .newInstance("Operit shell video", width, height, metrics.densityDpi);
+                        .newInstance("Leaf shell video", width, height, metrics.densityDpi);
                 builderType.getMethod("setSurface", Surface.class).invoke(builder, output);
                 builderType.getMethod("setFlags", int.class).invoke(builder, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
                 builderType.getMethod("setDisplayIdToMirror", int.class).invoke(builder, displayId);
@@ -42,7 +42,7 @@ final class ShellDisplayMirror implements AutoCloseable {
             } else {
                 Class<?> control = Class.forName("android.view.SurfaceControl");
                 compositorDisplay = (IBinder) control.getMethod("createDisplay", String.class, boolean.class)
-                        .invoke(null, "Operit shell video", false);
+                        .invoke(null, "Leaf shell video", false);
                 if (compositorDisplay == null) throw new IllegalStateException("Android rejected compositor display creation");
                 int rotation = screen.getRotation();
                 Rect source = (rotation & 1) == 0 ? new Rect(0, 0, width, height) : new Rect(0, 0, height, width);

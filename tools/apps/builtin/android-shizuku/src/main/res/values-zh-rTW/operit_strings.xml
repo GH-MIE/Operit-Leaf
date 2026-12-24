@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="operit_external_title">外部 Shizuku</string>
-    <string name="operit_external_description">已安裝 Shizuku？啟動後在這裡連線並授權 Operit。使用 Sui 的裝置也可直接連線。切換後會停止內建服務，外部服務的開機啟動由其自身管理。</string>
+    <string name="operit_external_description">已安裝 Shizuku？啟動後在這裡連線並授權 Leaf。使用 Sui 的裝置也可直接連線。切換後會停止內建服務，外部服務的開機啟動由其自身管理。</string>
     <string name="operit_external_authorize">連線並授權</string>
     <string name="operit_use_sui">使用 Sui</string>
     <string name="operit_stop_service">停止服務</string>

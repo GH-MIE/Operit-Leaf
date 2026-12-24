@@ -398,8 +398,8 @@ function parseOperitEntryArray(rawEntries: unknown[]): ParsedImportPayload | nul
       continue;
     }
 
-    const name = requireStringField(rawEntry, "name", currentWorldBookI18n().service.field("Operit", "name"));
-    const content = requireStringField(rawEntry, "content", currentWorldBookI18n().service.field("Operit", "content"));
+    const name = requireStringField(rawEntry, "name", currentWorldBookI18n().service.field("Leaf", "name"));
+    const content = requireStringField(rawEntry, "content", currentWorldBookI18n().service.field("Leaf", "content"));
     if (!name || !content) {
       continue;
     }
@@ -407,16 +407,16 @@ function parseOperitEntryArray(rawEntries: unknown[]): ParsedImportPayload | nul
     entries.push({
       name,
       content,
-      keywords: readOptionalKeywordArrayField(rawEntry, "keywords", currentWorldBookI18n().service.field("Operit", "keywords")),
-      is_regex: readOptionalBooleanField(rawEntry, "is_regex", false, currentWorldBookI18n().service.field("Operit", "is_regex")),
-      case_sensitive: readOptionalBooleanField(rawEntry, "case_sensitive", false, currentWorldBookI18n().service.field("Operit", "case_sensitive")),
-      always_active: readOptionalBooleanField(rawEntry, "always_active", false, currentWorldBookI18n().service.field("Operit", "always_active")),
-      enabled: readOptionalBooleanField(rawEntry, "enabled", true, currentWorldBookI18n().service.field("Operit", "enabled")),
-      priority: readOptionalNumberField(rawEntry, "priority", 50, currentWorldBookI18n().service.field("Operit", "priority")),
-      scan_depth: readOptionalNumberField(rawEntry, "scan_depth", 0, currentWorldBookI18n().service.field("Operit", "scan_depth")),
+      keywords: readOptionalKeywordArrayField(rawEntry, "keywords", currentWorldBookI18n().service.field("Leaf", "keywords")),
+      is_regex: readOptionalBooleanField(rawEntry, "is_regex", false, currentWorldBookI18n().service.field("Leaf", "is_regex")),
+      case_sensitive: readOptionalBooleanField(rawEntry, "case_sensitive", false, currentWorldBookI18n().service.field("Leaf", "case_sensitive")),
+      always_active: readOptionalBooleanField(rawEntry, "always_active", false, currentWorldBookI18n().service.field("Leaf", "always_active")),
+      enabled: readOptionalBooleanField(rawEntry, "enabled", true, currentWorldBookI18n().service.field("Leaf", "enabled")),
+      priority: readOptionalNumberField(rawEntry, "priority", 50, currentWorldBookI18n().service.field("Leaf", "priority")),
+      scan_depth: readOptionalNumberField(rawEntry, "scan_depth", 0, currentWorldBookI18n().service.field("Leaf", "scan_depth")),
       inject_target: normalizeInjectTarget(rawEntry.inject_target),
       inject_position: normalizeInjectPosition(rawEntry.inject_position),
-      insertion_depth: readOptionalNumberField(rawEntry, "insertion_depth", 0, currentWorldBookI18n().service.field("Operit", "insertion_depth"))
+      insertion_depth: readOptionalNumberField(rawEntry, "insertion_depth", 0, currentWorldBookI18n().service.field("Leaf", "insertion_depth"))
     });
   }
 

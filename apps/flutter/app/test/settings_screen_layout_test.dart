@@ -21,7 +21,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
-      appName: 'Operit Leaf',
+      appName: 'Leaf',
       packageName: 'app.operit',
       version: '2.0.0',
       buildNumber: '15',

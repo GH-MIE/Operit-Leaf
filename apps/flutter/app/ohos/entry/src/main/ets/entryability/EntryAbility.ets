@@ -77,7 +77,7 @@ export default class EntryAbility extends FlutterAbility {
           return
         }
         promptAction.showDialog({
-          title: 'Operit Leaf has stopped',
+          title: 'Leaf has stopped',
           message: details,
           buttons: [{ text: 'Close', color: '#007DFF' }],
         }).then((): void => {

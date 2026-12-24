@@ -26,7 +26,7 @@ IMAGE_SPECS = (
 
 # Parses the standalone ESP32 build command options.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build and package the Operit2 ESP32 firmware.")
+    parser = argparse.ArgumentParser(description="Build and package the Leaf ESP32 firmware.")
     parser.add_argument("--archive-path", type=Path, default=DEFAULT_ARCHIVE_PATH)
     return parser.parse_args()
 
@@ -113,7 +113,7 @@ def write_archive(archive_path: Path, manifest: dict[str, object]) -> Path:
     if archive_path.exists():
         archive_path.unlink()
     readme = (
-        "Operit2 ESP32-2432S028 firmware\n"
+        "Leaf ESP32-2432S028 firmware\n"
         "\n"
         "Initial installation: flash operit-esp32-4mb-full.bin at 0x000000.\n"
         "Selective flashing: bootloader.bin at 0x001000, partition-table.bin at 0x008000,\n"

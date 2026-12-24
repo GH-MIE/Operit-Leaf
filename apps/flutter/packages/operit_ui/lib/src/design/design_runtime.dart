@@ -4,7 +4,7 @@ part of 'design_capture.dart';
 /// visual edits are reapplied after rebuilds without replacing widget state.
 /// Only installed by the explicit, non-release design bridge.
 class OperitDesignRuntime {
-  OperitDesignRuntime({required this.root, this.name = 'Operit'}) {
+  OperitDesignRuntime({required this.root, this.name = 'Leaf'}) {
     if (!operitDesignBridgeEnabled) {
       throw StateError(
         'OPERIT_DESIGN_BRIDGE must be enabled in a non-release build',

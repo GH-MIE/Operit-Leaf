@@ -2527,7 +2527,7 @@ interface ModelInstallWorkerError {
     webLocalInferenceReadyPromise = null;
     queueMicrotask(() => {
       void ensureWebLocalInference().catch((error) => {
-        console.warn("[Operit local inference]", error);
+        console.warn("[Leaf local inference]", error);
       });
     });
   }
@@ -2691,7 +2691,7 @@ interface ModelInstallWorkerError {
         if (path === "sherpa-onnx-wasm-main-vad-asr.data") return urls.runtimeData;
         return path;
       };
-      moduleValue.setStatus = (status: string): void => console.debug("[Operit ASR]", status);
+      moduleValue.setStatus = (status: string): void => console.debug("[Leaf ASR]", status);
       moduleValue.onRuntimeInitialized = () => resolve();
       moduleValue.onAbort = (reason: string): void => reject(new Error(reason));
     });
@@ -2880,7 +2880,7 @@ self.onmessage = (event) => {
       const onMessage = (event: MessageEvent<WebTtsWorkerReady & { type: string; status?: string; message?: string }>) => {
         const message = event.data;
         if (message.type === "status") {
-          console.debug("[Operit TTS]", message.status);
+          console.debug("[Leaf TTS]", message.status);
           return;
         }
         if (message.type === "ready") {
@@ -4721,7 +4721,7 @@ exec /bin/sh ${session.launch.command === null ? "-i" : "-c " + quote(session.la
         return { languageCode: navigator.language };
       },
       toast(message: string): void {
-        console.info("[Operit toast]", message);
+        console.info("[Leaf toast]", message);
       },
       /** Writes clipboard text and reports the accepted text synchronously. */
       setClipboardText(text: string) {

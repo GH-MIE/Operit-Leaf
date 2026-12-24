@@ -20,7 +20,7 @@ void present_crash_screen(FlMethodCall* method_call) {
   }
   GtkWidget* dialog = gtk_message_dialog_new(
       nullptr, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
-      "Operit Leaf has stopped");
+      "Leaf has stopped");
   gtk_message_dialog_format_secondary_text(
       GTK_MESSAGE_DIALOG(dialog), "%s", fl_value_get_string(details));
   gtk_dialog_run(GTK_DIALOG(dialog));

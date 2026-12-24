@@ -515,7 +515,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ai.assistance.operit2.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Operit2 Debug.app/Contents/MacOS/Operit2 Debug";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leaf Debug.app/Contents/MacOS/Leaf Debug";
 			};
 			name = Debug;
 		};
@@ -775,7 +775,7 @@
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.ai.assistance.operit2.debug;
-				PRODUCT_NAME = "Operit2 Debug";
+				PRODUCT_NAME = "Leaf Debug";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) OPERIT_DEBUG_VARIANT";
 				SWIFT_OBJC_BRIDGING_HEADER = Runner/OperitFlutterBridge.h;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";

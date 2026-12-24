@@ -51,7 +51,7 @@ void main() {
       expect(requests, 2);
 
       metadata.complete(<String, Object>{
-        'appName': 'Operit Leaf',
+        'appName': 'Leaf',
         'packageName': 'app.operit',
         'version': '3.2.1',
         'buildNumber': '4321',

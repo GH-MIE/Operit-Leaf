@@ -125,7 +125,7 @@ void main() {
     await pumpSettings(tester);
     expect(
       find.text(
-        'Autorise Operit à vous avertir lorsqu’une réponse de l’IA '
+        'Autorise Leaf à vous avertir lorsqu’une réponse de l’IA '
         'est prête ou qu’un outil demande votre accord.',
       ),
       findsOneWidget,

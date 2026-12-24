@@ -57,7 +57,7 @@ def package_ios_app(archive_path: Path) -> Path:
 
 # Parses command-line options for the unsigned iOS Flutter build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build the Operit2 unsigned iOS Flutter app.")
+    parser = argparse.ArgumentParser(description="Build the Leaf unsigned iOS Flutter app.")
     parser.add_argument("--build-name")
     parser.add_argument("--build-number")
     parser.add_argument("--archive-path", type=Path, default=DIST_DIR / release_asset_name("app", "ios", "arm64", "zip"))

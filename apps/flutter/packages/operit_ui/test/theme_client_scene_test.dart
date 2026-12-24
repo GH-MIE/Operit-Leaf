@@ -431,7 +431,7 @@ void main() {
         tester
             .widget<ThemeTopBarTitle>(find.byType(ThemeTopBarTitle))
             .primaryText,
-        'Operit',
+        'Leaf',
       );
       expect(find.byType(ThemeHistorySectionHeader), findsNWidgets(2));
       expect(find.byType(ThemeHistoryGroupHeader), findsNWidgets(4));

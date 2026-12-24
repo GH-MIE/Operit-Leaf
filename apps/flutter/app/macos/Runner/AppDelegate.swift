@@ -24,7 +24,7 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   /// Launches this bundle with the standalone rescue argument and no normal route.
   @objc private func openDataRescue() {
     guard let executable = Bundle.main.executableURL else {
-      NSApp.presentError(NSError(domain: "Operit2", code: 1, userInfo: [NSLocalizedDescriptionKey: "Operit executable is unavailable."]))
+      NSApp.presentError(NSError(domain: "Leaf", code: 1, userInfo: [NSLocalizedDescriptionKey: "Leaf executable is unavailable."]))
       return
     }
     let process = Process()

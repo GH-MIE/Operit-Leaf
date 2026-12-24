@@ -43,8 +43,8 @@ void main() {
 
       expect(find.byType(MaterialApp), findsOneWidget);
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Operit Leaf encountered an error'), findsOneWidget);
-      expect(find.text('Operit Leaf has stopped'), findsNothing);
+      expect(find.text('Leaf encountered an error'), findsOneWidget);
+      expect(find.text('Leaf has stopped'), findsNothing);
       expect(find.textContaining('test stack trace'), findsOneWidget);
       expect(nativeCalls, isEmpty);
       expect(tester.takeException(), isNull);
@@ -245,7 +245,7 @@ void main() {
       await tester.pumpWidget(const StartupErrorApplication());
       await tester.pumpAndSettle();
 
-      expect(find.text('Operit Leaf could not start'), findsOneWidget);
+      expect(find.text('Leaf could not start'), findsOneWidget);
       expect(find.textContaining('startup failed'), findsOneWidget);
       expect(find.text('Continue using app'), findsNothing);
       expect(tester.takeException(), isNull);

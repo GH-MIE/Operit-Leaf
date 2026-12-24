@@ -121,7 +121,7 @@ pub(super) fn uninstall(name: &str) -> HostResult<AppOperationData> {
     }
     if env::current_exe()?.starts_with(&path) {
         return Err(HostError::new(
-            "Quit Operit and remove it from Finder to uninstall the running host",
+            "Quit Leaf and remove it from Finder to uninstall the running host",
         ));
     }
     let script = format!(

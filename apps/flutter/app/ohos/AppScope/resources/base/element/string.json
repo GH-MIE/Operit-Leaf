@@ -2,11 +2,11 @@
   "string": [
     {
       "name": "app_name",
-      "value": "Operit Leaf"
+      "value": "Leaf"
     },
     {
       "name": "app_name_debug",
-      "value": "Operit Leaf Debug"
+      "value": "Leaf Debug"
     }
   ]
 }

@@ -257,7 +257,7 @@ void main() {
         }
         expect(
           utf8.decode(base64Decode(body['content'] as String)),
-          '# OperitForge\n\nThis repository stores release assets published from Operit.\n',
+          '# LeafForge\n\nThis repository stores release assets published from Leaf.\n',
         );
         expect(fixture.artifactUploads, hasLength(1));
         _expectLogoUpload(fixture, direct: true);
@@ -368,7 +368,7 @@ void main() {
 
         expect(
           find.textContaining(
-            'GitHub asset upload ${direct ? 'publisher/OperitForge' : 'publisher/fixture-project'}',
+            'GitHub asset upload ${direct ? 'publisher/LeafForge' : 'publisher/fixture-project'}',
           ),
           findsOneWidget,
         );
@@ -581,7 +581,7 @@ void _expectAssetRegistration(
   expect(args['asset_kind'], 'github_release_asset');
   expect(args['asset_url'], downloadUrl);
   expect(args['gh_owner'], 'publisher');
-  expect(args['gh_repo'], direct ? 'OperitForge' : 'fixture-project');
+  expect(args['gh_repo'], direct ? 'LeafForge' : 'fixture-project');
   expect(args['gh_release_tag'], direct ? fixture.directTag : _releaseTag);
   expect(
     args['asset_name'],
@@ -598,7 +598,7 @@ void _expectLogoUpload(_PublishFixture fixture, {required bool direct}) {
   expect(
     upload.url.path,
     direct
-        ? '/repos/publisher/OperitForge/releases/401/assets'
+        ? '/repos/publisher/LeafForge/releases/401/assets'
         : '/repos/publisher/fixture-project/releases/401/assets',
   );
   expect(
@@ -652,7 +652,7 @@ class _PublishFixture {
   String get directAssetName => 'dev-fixture-v$_version.$extension';
   String get directLogoAssetName => 'dev-fixture-v$_version.logo.svg';
   String get directDownloadUrl =>
-      'https://github.com/publisher/OperitForge/releases/download/'
+      'https://github.com/publisher/LeafForge/releases/download/'
       '$directTag/$directAssetName';
 
   core_proxy.PublishablePackageSource get source =>
@@ -723,7 +723,7 @@ class _PublishFixture {
       .where(
         (request) =>
             request.url.path ==
-            '/repos/publisher/OperitForge/contents/README.md',
+            '/repos/publisher/LeafForge/contents/README.md',
       )
       .toList();
 
@@ -733,7 +733,7 @@ class _PublishFixture {
     'id': name.contains('.logo.') ? 403 : 402,
     'name': name,
     'browser_download_url': direct
-        ? 'https://github.com/publisher/OperitForge/releases/download/'
+        ? 'https://github.com/publisher/LeafForge/releases/download/'
               '$directTag/$name'
         : 'https://github.com/publisher/fixture-project/releases/download/'
               '$_releaseTag/$name',
@@ -775,15 +775,15 @@ class _PublishFixture {
     }
     if (request.method == 'GET' &&
         uri.host == 'api.github.com' &&
-        uri.path == '/repos/publisher/OperitForge') {
+        uri.path == '/repos/publisher/LeafForge') {
       return _json({
         'size': forgeRepoSize,
-        'name': 'OperitForge',
-        'html_url': 'https://github.com/publisher/OperitForge',
+        'name': 'LeafForge',
+        'html_url': 'https://github.com/publisher/LeafForge',
       });
     }
     if (uri.host == 'api.github.com' &&
-        uri.path == '/repos/publisher/OperitForge/contents/README.md') {
+        uri.path == '/repos/publisher/LeafForge/contents/README.md') {
       if (request.method == 'GET') {
         return readmeStatus == 200
             ? _json({'sha': _readmeSha})
@@ -802,18 +802,18 @@ class _PublishFixture {
     }
     if (request.method == 'GET' &&
         uri.host == 'api.github.com' &&
-        uri.path == '/repos/publisher/OperitForge/releases/tags/$directTag') {
+        uri.path == '/repos/publisher/LeafForge/releases/tags/$directTag') {
       return _json({'message': 'Not Found'}, 404);
     }
     if (request.method == 'POST' &&
         uri.host == 'api.github.com' &&
-        uri.path == '/repos/publisher/OperitForge/releases') {
+        uri.path == '/repos/publisher/LeafForge/releases') {
       expectSync((jsonDecode(request.body) as Map)['tag_name'], directTag);
       return _json(_release(direct: true), 201);
     }
     if (request.method == 'POST' &&
         uri.host == 'uploads.github.com' &&
-        uri.path == '/repos/publisher/OperitForge/releases/401/assets') {
+        uri.path == '/repos/publisher/LeafForge/releases/401/assets') {
       return _uploadResponse(uri, direct: true);
     }
     if (request.method == 'POST' &&

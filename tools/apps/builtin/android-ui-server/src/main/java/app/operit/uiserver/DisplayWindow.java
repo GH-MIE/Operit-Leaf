@@ -144,7 +144,7 @@ final class DisplayWindow implements SurfaceHolder.Callback {
         layout.setFitInsetsTypes(0);
         layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         layout.gravity = Gravity.TOP | Gravity.LEFT;
-        layout.setTitle("Operit: " + packageName);
+        layout.setTitle("Leaf: " + packageName);
         layout.packageName = viewContext.getPackageName();
         context.configureFloatingLayout(layout);
         positionInitially();
@@ -248,7 +248,7 @@ final class DisplayWindow implements SurfaceHolder.Callback {
         if (Build.VERSION.SDK_INT >= 34) flags |= OWN_FOCUS;
         DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
         output = new DisplayOutput(displayWidth, displayHeight, new Handler(Looper.getMainLooper()));
-        display = displays.createVirtualDisplay("Operit: " + packageName, displayWidth, displayHeight, density,
+        display = displays.createVirtualDisplay("Leaf: " + packageName, displayWidth, displayHeight, density,
                 output.surface(), flags);
         if (display == null) throw new IllegalStateException("Android rejected virtual display creation");
         if (Build.VERSION.SDK_INT >= 33) {
@@ -256,7 +256,7 @@ final class DisplayWindow implements SurfaceHolder.Callback {
             displayAwake = (PowerManager.WakeLock) PowerManager.class.getMethod("newWakeLock",
                     int.class, String.class, int.class).invoke(power,
                     PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                    "Operit:hosted-display", displayId());
+                    "Leaf:hosted-display", displayId());
             displayAwake.acquire();
         }
         Object windowService = Class.forName("android.view.WindowManagerGlobal")
@@ -520,7 +520,7 @@ final class DisplayWindow implements SurfaceHolder.Callback {
         if (output == null || !output.isValid()) throw new IllegalArgumentException("The video capture Surface is invalid");
         Class<?> builderType = Class.forName("android.hardware.display.VirtualDisplayConfig$Builder");
         Object builder = builderType.getConstructor(String.class, int.class, int.class, int.class)
-                .newInstance("Operit device video", displayWidth, displayHeight, density);
+                .newInstance("Leaf device video", displayWidth, displayHeight, density);
         builderType.getMethod("setSurface", Surface.class).invoke(builder, output);
         builderType.getMethod("setFlags", int.class).invoke(builder, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
         builderType.getMethod("setDisplayIdToMirror", int.class).invoke(builder, displayId());

@@ -7,7 +7,7 @@ from cli_common import build_cli_platform, parse_cli_arch_mode
 
 # Parses command-line options for the macOS CLI build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build Operit2 CLI for macOS.")
+    parser = argparse.ArgumentParser(description="Build Leaf CLI for macOS.")
     parser.add_argument("--arches", default="host", choices=["host", "all", "x86_64", "aarch64"])
     return parser.parse_args()
 

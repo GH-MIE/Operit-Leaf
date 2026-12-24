@@ -1,8 +1,8 @@
 "Data Rescue" = "Восстановление данных";
-"NSBluetoothAlwaysUsageDescription" = "Operit Leaf использует Bluetooth, чтобы находить ближайшие устройства и подключаться к ним для обмена данными и управления.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Operit Leaf использует ваше текущее местоположение, чтобы по вашему запросу прикрепить его к чату.";
-"NSLocationWhenInUseUsageDescription" = "Operit использует ваше текущее местоположение только по вашему запросу на добавление геопозиции.";
-"NSPhotoLibraryAddUsageDescription" = "Operit сохраняет изображения в медиатеку, когда вы выбираете «Сохранить изображение» в меню «Поделиться».";
-"NSCameraUsageDescription" = "Operit Leaf использует камеру для сканирования кодов подключения устройств и съёмки фотографий для вложений в чатах.";
-"NSLocalNetworkUsageDescription" = "Operit Leaf использует локальную сеть для поиска ближайших устройств в вашем пространстве и подключения к ним.";
-"NSMicrophoneUsageDescription" = "Operit Leaf записывает речь, чтобы преобразовать её в текст.";
+"NSBluetoothAlwaysUsageDescription" = "Leaf использует Bluetooth, чтобы находить ближайшие устройства и подключаться к ним для обмена данными и управления.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Leaf использует ваше текущее местоположение, чтобы по вашему запросу прикрепить его к чату.";
+"NSLocationWhenInUseUsageDescription" = "Leaf использует ваше текущее местоположение только по вашему запросу на добавление геопозиции.";
+"NSPhotoLibraryAddUsageDescription" = "Leaf сохраняет изображения в медиатеку, когда вы выбираете «Сохранить изображение» в меню «Поделиться».";
+"NSCameraUsageDescription" = "Leaf использует камеру для сканирования кодов подключения устройств и съёмки фотографий для вложений в чатах.";
+"NSLocalNetworkUsageDescription" = "Leaf использует локальную сеть для поиска ближайших устройств в вашем пространстве и подключения к ним.";
+"NSMicrophoneUsageDescription" = "Leaf записывает речь, чтобы преобразовать её в текст.";

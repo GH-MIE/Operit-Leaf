@@ -37,7 +37,7 @@ class ThemeRenderRoot extends StatelessWidget {
     required this.themeMode,
     required this.builder,
     required this.home,
-    this.title = 'Operit2',
+    this.title = 'Leaf',
     this.themeAnimationDuration = kThemeAnimationDuration,
     this.localizationsDelegates,
     this.locale,

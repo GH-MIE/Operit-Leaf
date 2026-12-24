@@ -180,7 +180,7 @@ void main() {
       expect(originalRect.width, 56);
       expect(find.byType(DrawerContent), findsOneWidget);
       expect(find.byType(BottomSidebarAction), findsNothing);
-      expect(find.text('Operit'), findsOneWidget);
+      expect(find.text('Leaf'), findsOneWidget);
       expect(find.byType(SidebarInfoCard), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -336,7 +336,7 @@ void main() {
           expanded.value = true;
           await tester.pumpAndSettle();
           expect(
-            tester.getCenter(find.text('Operit')).dy,
+            tester.getCenter(find.text('Leaf')).dy,
             closeTo(centerY, 0.01),
           );
           expect(

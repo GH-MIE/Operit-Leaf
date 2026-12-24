@@ -133,7 +133,7 @@ fn lightweight_skill_install_and_update_preserve_settings_and_installed_plugins(
     assert_eq!(skill.directory.file_name().unwrap(), "PackageBuilder");
     assert_eq!(
         repository.readSkillDisplayName(&skill).unwrap(),
-        "Operit 插件开发套件"
+        "Leaf 插件开发套件"
     );
     let record = operit_store::ExtensionStore::ExtensionStore::new(operit_store::RuntimeStorageHost::defaultRuntimeStorageHost())
         .record("skill", &skill.name)
@@ -211,7 +211,7 @@ fn lightweight_skill_install_and_update_preserve_settings_and_installed_plugins(
     assert_eq!(updated.directory, skill.directory);
     assert_eq!(
         repository.readSkillDisplayName(&updated).unwrap(),
-        "Operit 插件开发套件"
+        "Leaf 插件开发套件"
     );
     assert!(repository.isSkillVisibleToAi(&skill.name));
     assert!(

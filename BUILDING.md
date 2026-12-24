@@ -1,6 +1,6 @@
-# Building Operit2
+# Building Leaf
 
-This file describes how to build, run, and package Operit2 from the repository root.
+This file describes how to build, run, and package Leaf from the repository root.
 
 Rust build warnings are currently expected. Treat command exit status as the signal for build success.
 

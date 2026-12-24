@@ -597,7 +597,7 @@ fn appleOnboardingRequirements() -> Vec<HostOnboardingRequirement> {
     let mut requirements = vec![HostOnboardingRequirement {
         id: format!("{}.notifications", applePlatformName()),
         title: "通知".to_string(),
-        description: "允许 Operit 在 AI 回复完成或工具等待批准时发送系统通知。".to_string(),
+        description: "允许 Leaf 在 AI 回复完成或工具等待批准时发送系统通知。".to_string(),
         capabilityIds: vec!["system.notifications.send".to_string()],
         isRequired: true,
         status: HostRequirementStatus::Missing,
@@ -605,7 +605,7 @@ fn appleOnboardingRequirements() -> Vec<HostOnboardingRequirement> {
     }];
     if cfg!(target_os = "macos") {
         for (id, title, description, capability_ids) in [
-            ("macos.screenRecording", "屏幕录制", "可选。允许查看和共享这台 Mac 的屏幕。授权后如系统提示，请退出并重新打开 Operit。", vec!["screen.capture".to_string()]),
+            ("macos.screenRecording", "屏幕录制", "可选。允许查看和共享这台 Mac 的屏幕。授权后如系统提示，请退出并重新打开 Leaf。", vec!["screen.capture".to_string()]),
             ("macos.accessibility", "辅助功能 / 远程控制", "可选。允许 AI 和远端读取窗口信息、操作界面和控制键鼠。需要非沙盒桌面版。", vec![]),
             ("macos.automation", "应用界面自动化", "可选。允许应用管理工具通过 System Events 查询运行中的应用。界面自动化和屏幕远控无需此项。需要非沙盒桌面版。", vec![]),
         ] {

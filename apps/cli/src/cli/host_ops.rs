@@ -28,7 +28,7 @@ pub(crate) fn storage_target_native_path(path: &str) -> Result<PathBuf, String> 
 /// Resolves the CLI release target at the existing native Host dispatch boundary.
 pub(crate) fn cli_update_target() -> Result<FullUpdateTarget, String> {
     if crate::desktop_app_root().is_some() {
-        return Err("This CLI uses the desktop App runtime. Update Operit2 from the desktop App settings.".to_string());
+        return Err("This CLI uses the desktop App runtime. Update Leaf from the desktop App settings.".to_string());
     }
     FullUpdateTarget::new(
         "cli",

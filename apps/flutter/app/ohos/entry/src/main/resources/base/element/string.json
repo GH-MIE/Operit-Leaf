@@ -2,9 +2,9 @@
   "string": [
     {
       "name": "data_rescue_debug_label",
-      "value": "Operit Leaf Debug Data Rescue"
+      "value": "Leaf Debug Data Rescue"
     },
-    { "name": "DataRescue_label", "value": "Operit Leaf 数据救援" },
+    { "name": "DataRescue_label", "value": "Leaf 数据救援" },
     {
       "name": "module_desc",
       "value": "module description"
@@ -15,7 +15,7 @@
     },
     {
       "name": "EntryAbility_label",
-      "value": "Operit Leaf"
+      "value": "Leaf"
     },
     {
       "name": "permission_bluetooth_reason",

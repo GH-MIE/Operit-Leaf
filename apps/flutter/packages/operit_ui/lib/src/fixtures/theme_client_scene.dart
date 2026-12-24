@@ -152,7 +152,7 @@ class _PreviewSidebar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 26),
           child: ThemeSidebarInfoCard(
-            brandName: 'Operit',
+            brandName: 'Leaf',
             appearance: appearance,
           ),
         ),
@@ -417,7 +417,7 @@ class _PreviewChatSurface extends StatelessWidget {
             onSelected: onInspectTargetSelected,
             child: ThemeTopBarChrome(
               title: ThemeTopBarTitle(
-                primaryText: 'Operit',
+                primaryText: 'Leaf',
                 secondaryText: 'New Chat',
                 contentColor: scheme.onSurface,
               ),
@@ -757,7 +757,7 @@ class _PreviewComposerState extends State<_PreviewComposer> {
         editor: ThemeComposerTextEditor(
           controller: _controller,
           focusNode: _focusNode,
-          hintText: '向 Operit 提问',
+          hintText: '向 Leaf 提问',
           inputExpanded: false,
           readOnly: true,
           onSubmitted: (_) {},
@@ -836,7 +836,7 @@ class _PreviewComposerState extends State<_PreviewComposer> {
         editor: ThemeClassicComposerTextEditor(
           controller: _controller,
           focusNode: _focusNode,
-          hintText: '向 Operit 提问',
+          hintText: '向 Leaf 提问',
           inputExpanded: false,
           readOnly: true,
           hasDraftText: false,

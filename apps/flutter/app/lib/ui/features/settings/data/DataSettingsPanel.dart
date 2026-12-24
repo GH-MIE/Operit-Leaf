@@ -31,7 +31,7 @@ import '../components/SettingsSatinControls.dart';
 import 'StorageUsagePage.dart';
 
 const XTypeGroup _rawSnapshotFileTypeGroup = XTypeGroup(
-  label: 'Operit snapshot',
+  label: 'Leaf snapshot',
   extensions: <String>['opsnapshot', 'zip'],
 );
 

@@ -20,7 +20,7 @@ internal object TermuxTerminalLauncher {
             putExtra("${EXTRA}PATH", "$FILES/usr/bin/python")
             putExtra("${EXTRA}WORKDIR", "$FILES/home")
             putExtra("${EXTRA}BACKGROUND", true)
-            putExtra("${EXTRA}COMMAND_LABEL", "Operit terminal")
+            putExtra("${EXTRA}COMMAND_LABEL", "Leaf terminal")
             putExtra("${EXTRA}ARGUMENTS", arrayOf(
                 "-I", "-S", "-c", request.getString("script"),
                 request.getInt("port").toString(), request.getString("token"),
@@ -34,7 +34,7 @@ internal object TermuxTerminalLauncher {
             "Install a Termux build that supports RUN_COMMAND, then open it once."
         }
         check(context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED) {
-            "Grant Operit the Termux permission (Run commands in Termux) in Android app settings."
+            "Grant Leaf the Termux permission (Run commands in Termux) in Android app settings."
         }
         val service = if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
         checkNotNull(service) { "Android could not start the Termux command service." }

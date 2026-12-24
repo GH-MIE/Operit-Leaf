@@ -232,16 +232,16 @@ jobs:
 
       - name: Rename artifact
         run: |
-          src=$(ls tools/release/dist/operit*-app-android-arm64-v8a-*.apk | head -n 1)
+          src=$(ls tools/release/dist/leaf*-app-android-arm64-v8a-*.apk | head -n 1)
           test -n "$src"
-          version=$(basename "$src" | sed -E 's/^operit(-leaf)?-app-android-arm64-v8a-(.+\.apk)$/\2/')
+          version=$(basename "$src" | sed -E 's/^leaf-app-android-arm64-v8a-(.+\.apk)$/\1/')
           mkdir -p leaf-dist
-          cp "$src" "leaf-dist/operit-leaf-app-android-arm64-v8a-$version"
+          cp "$src" "leaf-dist/leaf-app-android-arm64-v8a-$version"
 
       - name: Upload Leaf artifact
         uses: actions/upload-artifact@v4
         with:
-          name: operit-leaf-app-android-arm64-v8a
+          name: leaf-app-android-arm64-v8a
           path: leaf-dist/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -251,9 +251,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           apk=$(ls leaf-dist/*.apk | head -n 1)
-          version=$(basename "$apk" | sed -E 's/^operit-leaf-app-android-arm64-v8a-(.+)[.]apk$/\1/')
+          version=$(basename "$apk" | sed -E 's/^leaf-app-android-arm64-v8a-(.+)[.]apk$/\1/')
           tag="leaf-$version"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Operit Leaf $version" --notes "Android arm64-v8a build from ${GITHUB_SHA}" --prerelease
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Leaf $version" --notes "Android arm64-v8a build from ${GITHUB_SHA}" --prerelease
           gh release upload "$tag" "$apk" --clobber
 
       - name: Save Cargo build output

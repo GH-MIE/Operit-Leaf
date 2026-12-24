@@ -94,11 +94,11 @@ final class ShellDisplayPower implements DisplayManager.DisplayListener {
         setPanelPower(0);
         if (awake == null) {
             awake = power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                    "Operit:screen-off-ui");
+                    "Leaf:screen-off-ui");
             awake.acquire();
         } else {
             PowerManager.class.getMethod("wakeUp", long.class, int.class, String.class)
-                    .invoke(power, SystemClock.uptimeMillis(), 2, "Operit:screen-off-ui");
+                    .invoke(power, SystemClock.uptimeMillis(), 2, "Leaf:screen-off-ui");
         }
         setPanelPower(0);
     }

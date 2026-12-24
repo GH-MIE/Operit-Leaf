@@ -1,4 +1,4 @@
-# Operit2 build scripts
+# Leaf build scripts
 
 Local builds and GitHub Actions use the same Python entry points. Scripts are
 named by their product, platform, or operation; there are no separate

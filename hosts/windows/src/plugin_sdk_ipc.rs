@@ -187,7 +187,7 @@ impl PluginSdkIpcHost for WindowsPluginSdkIpcHost {
         };
         if result as isize <= 32 {
             return Err(HostError::new(format!(
-                "ShellExecuteW failed to start Operit for Plugin SDK: {}",
+                "ShellExecuteW failed to start Leaf for Plugin SDK: {}",
                 result as isize
             )));
         }
@@ -200,12 +200,12 @@ impl PluginSdkIpcHost for WindowsPluginSdkIpcHost {
             let error = unsafe { GetLastError() };
             if !matches!(error, 2 | 121 | 231) {
                 return Err(HostError::new(format!(
-                    "Operit Plugin SDK pipe readiness failed: {error}"
+                    "Leaf Plugin SDK pipe readiness failed: {error}"
                 )));
             }
             if std::time::Instant::now() >= deadline {
                 return Err(HostError::new(
-                    "Operit Plugin SDK named pipe did not become ready within 30 seconds",
+                    "Leaf Plugin SDK named pipe did not become ready within 30 seconds",
                 ));
             }
             std::thread::sleep(std::time::Duration::from_millis(20));

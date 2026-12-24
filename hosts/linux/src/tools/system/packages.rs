@@ -234,7 +234,7 @@ pub(super) fn install(path: &str) -> HostResult<AppOperationData> {
         extension.as_str(),
         "deb" | "rpm" | "flatpakref" | "flatpak" | "snap"
     ) {
-        return Err(HostError::new("Supported installers: .deb, .rpm, .flatpakref, .flatpak, .snap and Operit portable archives. AppImage files are portable executables, not installed packages."));
+        return Err(HostError::new("Supported installers: .deb, .rpm, .flatpakref, .flatpak, .snap and Leaf portable archives. AppImage files are portable executables, not installed packages."));
     }
     checked(Command::new("xdg-open").arg(package))?;
     let mut data = result(

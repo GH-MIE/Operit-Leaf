@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="operit_install_permission_missing">Разрешите Operit Leaf устанавливать приложения и повторите попытку.</string>
+    <string name="operit_install_permission_missing">Разрешите Leaf устанавливать приложения и повторите попытку.</string>
     <string name="operit_automation_requires_android8">Для управления интерфейсом нужна версия Android 8.0 или новее.</string>
-    <string name="operit_accessibility_signatures_differ">Подпись установленного Operit Leaf Accessibility отличается от подписи Operit Leaf. Удалите Operit Leaf Accessibility в системном разделе приложений, вернитесь сюда и нажмите «Предоставить доступ».</string>
-    <string name="operit_allow_package_installs">Разрешите Operit Leaf устанавливать приложения, вернитесь и продолжите установку. Пакет сохранён, повторная загрузка не нужна.</string>
+    <string name="operit_accessibility_signatures_differ">Подпись установленного Leaf Accessibility отличается от подписи Leaf. Удалите Leaf Accessibility в системном разделе приложений, вернитесь сюда и нажмите «Предоставить доступ».</string>
+    <string name="operit_allow_package_installs">Разрешите Leaf устанавливать приложения, вернитесь и продолжите установку. Пакет сохранён, повторная загрузка не нужна.</string>
     <string name="operit_confirm_system_installer">Установщик открыт. Подтвердите установку в системном окне.</string>
     <string name="operit_allow_storage_access">Предоставьте доступ к файлам, а затем подтвердите папку хранения.</string>
     <string name="operit_runtime_preparing">Подготовка локальной среды</string>
@@ -11,11 +11,11 @@
     <string name="operit_runtime_initializing">Запуск локального ядра</string>
     <string name="operit_runtime_ready">Локальная среда готова</string>
     <string name="operit_runtime_failed">Не удалось запустить локальную среду</string>
-    <string name="operit_enable_accessibility_in_settings">В настройках разрешений нажмите «Предоставить доступ» для управления интерфейсом, затем установите и включите Operit Leaf Accessibility.</string>
+    <string name="operit_enable_accessibility_in_settings">В настройках разрешений нажмите «Предоставить доступ» для управления интерфейсом, затем установите и включите Leaf Accessibility.</string>
     <string name="operit_runtime_connecting">Подключение к ядру модуля</string>
-    <string name="operit_music_channel">Воспроизведение в Operit Leaf</string>
-    <string name="operit_music_controls">Управление воспроизведением в Operit Leaf</string>
-    <string name="operit_music_player">Проигрыватель Operit Leaf</string>
+    <string name="operit_music_channel">Воспроизведение в Leaf</string>
+    <string name="operit_music_controls">Управление воспроизведением в Leaf</string>
+    <string name="operit_music_player">Проигрыватель Leaf</string>
     <string name="operit_shizuku_denied">Внешний Shizuku отклонил запрос доступа</string>
     <string name="operit_shizuku_embedded">Встроенный Shizuku</string>
     <string name="operit_shizuku_external">Внешний Shizuku</string>
@@ -28,7 +28,7 @@
     <string name="operit_working">Обработка…</string>
     <string name="operit_operation_failed">Не удалось завершить действие</string>
     <string name="operit_restore_channel">Восстановление системной службы</string>
-    <string name="operit_restoring_service">Operit Leaf восстанавливает встроенную системную службу</string>
+    <string name="operit_restoring_service">Leaf восстанавливает встроенную системную службу</string>
     <string name="operit_restore_using_adb">Автозапуск через сопряжённый ADB, без root</string>
-    <string name="operit_waiting_to_restore">Системная служба Operit Leaf ожидает восстановления</string>
+    <string name="operit_waiting_to_restore">Системная служба Leaf ожидает восстановления</string>
 </resources>

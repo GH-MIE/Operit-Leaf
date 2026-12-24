@@ -2102,7 +2102,7 @@ class _OpenSourceComponent {
 
 const List<_OpenSourceComponent> _openSourceComponents = <_OpenSourceComponent>[
   _OpenSourceComponent(
-    name: 'Operit2',
+    name: 'Leaf',
     license: 'AGPL-3.0',
     description: 'AI workspace application and runtime.',
   ),

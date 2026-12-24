@@ -62,7 +62,7 @@ async fn legacy_package_builder_is_updatable_through_the_extension_catalog() {
         let skill = snapshot["installed"].as_array().unwrap().iter()
             .find(|entry| entry["kind"] == "skill" && entry["id"] == "PackageBuilder").unwrap();
         assert_eq!(skill["source"], "builtin");
-        assert_eq!(skill["displayName"], "Operit 插件开发套件");
+        assert_eq!(skill["displayName"], "Leaf 插件开发套件");
         assert_eq!(skill["updateState"], "current");
         assert_eq!(skill["activationState"], "aiVisible");
         std::fs::remove_dir_all(root).unwrap();

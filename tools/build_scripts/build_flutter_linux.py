@@ -19,7 +19,7 @@ from common import (
 
 # Parses command-line options for the Linux Flutter build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build the Operit2 Linux Flutter app.")
+    parser = argparse.ArgumentParser(description="Build the Leaf Linux Flutter app.")
     parser.add_argument("--build-name")
     parser.add_argument("--build-number")
     parser.add_argument("--archive-path", type=Path)

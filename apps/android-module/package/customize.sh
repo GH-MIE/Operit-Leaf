@@ -14,7 +14,7 @@ done
 [ -n "$MOUNT_PROVIDER" ] || abort "Install and enable a KernelSU mounting metamodule (for example meta-overlayfs), reboot, then install Operit."
 APK=$MODPATH/payload/operit-android.apk
 [ -f "$APK" ] || abort "Missing shared Android Host APK."
-ui_print "Operit2 Android privileged Host deployment"
+ui_print "Leaf Android privileged Host deployment"
 ui_print "Mount provider: ${MOUNT_PROVIDER##*/}"
 ui_print "Reboot required. No APK installation command will be executed."
 # Verify compressed inputs before expanding only the files named by the build manifest.

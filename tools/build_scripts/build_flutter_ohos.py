@@ -148,14 +148,14 @@ class OhosTargetPlatform(ValueEnum):
 
 # Parses command-line options for the OpenHarmony Flutter build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build the Operit2 OpenHarmony Flutter app.")
+    parser = argparse.ArgumentParser(description="Build the Leaf OpenHarmony Flutter app.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--target-platform", type=OhosTargetPlatform, choices=list(OhosTargetPlatform), default=OhosTargetPlatform.ARM64)
     parser.add_argument("--build-name")
     parser.add_argument("--build-number")
     parser.add_argument("--enforce-lockfile", action="store_true")
-    parser.add_argument("--debug-variant", action="store_true", help="Build the side-by-side Operit2 Debug HAP")
-    parser.add_argument("--debug-signing-properties", type=Path, help="Developer signing properties and provision profile for Operit2 Debug")
+    parser.add_argument("--debug-variant", action="store_true", help="Build the side-by-side Leaf Debug HAP")
+    parser.add_argument("--debug-signing-properties", type=Path, help="Developer signing properties and provision profile for Leaf Debug")
     parser.add_argument("--release-signing-properties", type=Path, help="Huawei release signing properties including OHOS_PROFILE_FILE")
     parser.add_argument("--app-output", type=Path, help="Package the signed release HAP as an AppGallery APP bundle")
     add_app_build_options(parser)

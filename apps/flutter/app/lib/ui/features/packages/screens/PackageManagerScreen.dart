@@ -435,7 +435,7 @@ class _PackageManagerScreenState extends State<PackageManagerScreen>
       case _AddAction.script:
         await _importFile(
           const XTypeGroup(
-            label: 'Operit package',
+            label: 'Leaf package',
             extensions: _importableExtensions,
           ),
           requireToolPkg: false,

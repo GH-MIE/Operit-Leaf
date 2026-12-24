@@ -15,7 +15,7 @@ BUILD_SCRIPTS_DIR = REPO_ROOT / "tools" / "build_scripts"
 
 # Parses command-line options for Apple release asset builds.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build Operit2 Apple release assets.")
+    parser = argparse.ArgumentParser(description="Build Leaf Apple release assets.")
     parser.add_argument("--build-name", required=True)
     parser.add_argument("--build-number", required=True)
     parser.add_argument("--dist-dir", type=Path, default=DIST_DIR)

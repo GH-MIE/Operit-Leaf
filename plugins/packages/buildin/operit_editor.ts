@@ -3,22 +3,22 @@
     "api_version": "2.0.0",
     "name": "operit_editor",
     "display_name": {
-        "zh": "Operit 平台编辑器",
-        "en": "Operit Platform Editor"
+        "zh": "Leaf 平台编辑器",
+        "en": "Leaf Platform Editor"
     },
     "description": {
-        "zh": "通过真实的 core command 执行入口管理 Operit2 的包、Skill、MCP、模型、偏好设置、聊天与工作区，返回实际执行结果。",
-        "en": "Manage Operit2 packages, skills, MCP, models, preferences, chats, and workspaces through the real core command executor."
+        "zh": "通过真实的 core command 执行入口管理 Leaf 的包、Skill、MCP、模型、偏好设置、聊天与工作区，返回实际执行结果。",
+        "en": "Manage Leaf packages, skills, MCP, models, preferences, chats, and workspaces through the real core command executor."
     },
     "enabledByDefault": true,
     "category": "System",
     "tools": [
         {
             "name": "operit_editor",
-            "display": {"label": {"zh": "管理 Operit 配置", "en": "Manage Operit settings"}, "icon": "edit"},
+            "display": {"label": {"zh": "管理 Leaf 配置", "en": "Manage Leaf settings"}, "icon": "edit"},
             "description": {
-                "zh": "执行 Operit2 平台编辑命令，直接调用 Tools.SoftwareSettings.exec(args)，与系统 execute_cli_command 使用同一执行入口。args=[] 获取实际命令帮助；例如 [\"package\",\"list\"]、[\"package\",\"enable\",\"包名\"]、[\"skill\",\"show\",\"PackageBuilder\"]、[\"prefs\",\"show\"]。先读取真实状态，变更用户配置或删除资源前取得用户确认，修改后重新读取状态核验。不执行 shell 命令或任意脚本片段，不接受自然语言 query。",
-                "en": "Execute Operit2 editing commands via Tools.SoftwareSettings.exec(args), using the same executor as execute_cli_command. Use [] for live help, or e.g. [\"package\",\"list\"], [\"package\",\"enable\",\"name\"], [\"prefs\",\"show\"]. Read state first, obtain user confirmation before mutations or deletion, and verify state afterward. Not a shell or arbitrary script evaluator; natural-language query is not supported."
+                "zh": "执行 Leaf 平台编辑命令，直接调用 Tools.SoftwareSettings.exec(args)，与系统 execute_cli_command 使用同一执行入口。args=[] 获取实际命令帮助；例如 [\"package\",\"list\"]、[\"package\",\"enable\",\"包名\"]、[\"skill\",\"show\",\"PackageBuilder\"]、[\"prefs\",\"show\"]。先读取真实状态，变更用户配置或删除资源前取得用户确认，修改后重新读取状态核验。不执行 shell 命令或任意脚本片段，不接受自然语言 query。",
+                "en": "Execute Leaf editing commands via Tools.SoftwareSettings.exec(args), using the same executor as execute_cli_command. Use [] for live help, or e.g. [\"package\",\"list\"], [\"package\",\"enable\",\"name\"], [\"prefs\",\"show\"]. Read state first, obtain user confirmation before mutations or deletion, and verify state afterward. Not a shell or arbitrary script evaluator; natural-language query is not supported."
             },
             "parameters": [
                 {

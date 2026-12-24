@@ -357,7 +357,7 @@ impl TerminalHost for IosTerminalHost {
             terminalType: SHELL_TERMINAL_TYPE.to_string(),
             available: true,
             nameKey: Some("terminalBuiltinArm64".into()),
-            description: "Operit ARM64 Linux shell using the configured root filesystem"
+            description: "Leaf ARM64 Linux shell using the configured root filesystem"
                 .to_string(),
         };
         let types = vec![arm64, systemShell];

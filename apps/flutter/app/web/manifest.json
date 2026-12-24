@@ -1,11 +1,11 @@
 {
-    "name": "Operit Leaf",
-    "short_name": "Operit Leaf",
+    "name": "Leaf",
+    "short_name": "Leaf",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Operit Leaf",
+    "description": "Leaf",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

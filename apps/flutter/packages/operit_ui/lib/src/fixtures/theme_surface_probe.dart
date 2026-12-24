@@ -20,9 +20,9 @@ class ThemeSurfaceProbe extends StatelessWidget {
 
   static const fixtureVersion = 'surfaces-v1';
   static const glyphCorpus =
-      'Message / 输入消息 Operit2 · Theme surface probe '
+      'Message / 输入消息 Leaf · Theme surface probe '
       'Shared Material / glass / bubble / input surfaces '
-      'Settings / 设置 Hello Operit / 主题预览 '
+      'Settings / 设置 Hello Leaf / 主题预览 '
       'One Dart renderer, no Core runtime. '
       '同源渲染入口；这不是完整聊天场景或可导出的主题。';
   final ThemePreferenceSnapshot snapshot;
@@ -58,7 +58,7 @@ class ThemeSurfaceProbe extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Operit2 · Theme surface probe',
+                      'Leaf · Theme surface probe',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
@@ -114,7 +114,7 @@ class ThemeSurfaceProbe extends StatelessWidget {
                       12,
                     ),
                     child: Text(
-                      'Hello Operit / 主题预览',
+                      'Hello Leaf / 主题预览',
                       style: TextStyle(
                         color: snapshot.bubbleUserTextColor == null
                             ? scheme.onPrimaryContainer

@@ -53,7 +53,7 @@ if let window = ordered.first { print(window[kCGWindowNumber as String]!) }
                 subprocess.run([str(window_tool), '--focus'], check=True, capture_output=True)
                 window = subprocess.check_output([str(window_tool)], text=True).strip()
                 if not window:
-                    raise RuntimeError('Operit Leaf has no visible application window')
+                    raise RuntimeError('Leaf has no visible application window')
                 command = ['screencapture', '-x', '-l', window, str(path)]
             subprocess.run(command, check=True, capture_output=True)
             with lock:

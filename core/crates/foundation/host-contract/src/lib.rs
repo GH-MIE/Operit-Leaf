@@ -930,7 +930,7 @@ fn androidOnboardingRequirements() -> Vec<HostOnboardingRequirement> {
         HostOnboardingRequirement {
             id: "android.root".to_string(),
             title: "Root".to_string(),
-            description: "可选。支持自定义 su 可执行文件路径，授权后 Operit 可以使用需要 Root 的 Android 系统能力。".to_string(),
+            description: "可选。支持自定义 su 可执行文件路径，授权后 Leaf 可以使用需要 Root 的 Android 系统能力。".to_string(),
             capabilityIds: vec!["host.privilege".to_string()],
             isRequired: false,
             status: HostRequirementStatus::Missing,

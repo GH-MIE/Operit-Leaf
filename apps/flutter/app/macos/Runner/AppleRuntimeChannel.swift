@@ -377,7 +377,7 @@ final class AppleRuntimeChannel: NSObject {
           throw RuntimeChannelError.invalidState("macOS host event delivery failed: \(response)")
         }
       } catch {
-        NSLog("Operit macOS host event failed: %@", error.localizedDescription)
+        NSLog("Leaf macOS host event failed: %@", error.localizedDescription)
       }
     }
   }
@@ -1240,7 +1240,7 @@ private enum AppleCrashChannel {
       }
       DispatchQueue.main.async {
         let alert = NSAlert()
-        alert.messageText = "Operit Leaf has stopped"
+        alert.messageText = "Leaf has stopped"
         alert.informativeText = details
         alert.alertStyle = .critical
         alert.addButton(withTitle: "Close")

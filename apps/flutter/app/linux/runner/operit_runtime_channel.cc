@@ -137,7 +137,7 @@ bool resolve_linux_default_storage_roots(std::string* runtime_root,
   const gchar* user_data_dir = g_get_user_data_dir();
   if (user_data_dir == nullptr || user_data_dir[0] == '\0') {
     if (error != nullptr) {
-      *error = "Linux user data directory is required for Operit Leaf storage";
+      *error = "Linux user data directory is required for Leaf storage";
     }
     return false;
   }
@@ -813,7 +813,7 @@ void operit_runtime_method_call_cb(FlMethodChannel* channel,
       return;
     }
     respond_error(method_call, "HOST_AUTHORIZATION_MANAGED",
-                  "Restart Operit Host as root or through the service manager");
+                  "Restart Leaf Host as root or through the service manager");
     return;
   }
   g_autoptr(FlMethodNotImplementedResponse) response =

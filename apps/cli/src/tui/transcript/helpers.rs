@@ -235,7 +235,7 @@ pub(super) fn render_loading_ai_placeholder_lines(
     vec![
         style_message_line(
             Line::from(Span::styled(
-                "Operit",
+                "Leaf",
                 Style::default()
                     .fg(theme::ACCENT)
                     .add_modifier(Modifier::BOLD),
@@ -284,7 +284,7 @@ pub(super) fn is_streaming_message_for_tui(
 fn message_header_label(sender: &str, role: &str) -> String {
     match sender {
         "user" => "Prompt".to_string(),
-        "ai" if role.is_empty() => "Operit".to_string(),
+        "ai" if role.is_empty() => "Leaf".to_string(),
         _ if role.is_empty() => sender.to_string(),
         _ => role.to_string(),
     }
@@ -1460,7 +1460,7 @@ mod tests {
 
         let mut ai = ChatMessage::new_with_markdown_timestamp(
             "ai".to_string(),
-            "你好！\n我是Operit，一个全能AI助手，很高兴为你服务！\n\n我可以帮你完成各种任务，比如：\n- 文件管理 - 浏览、创建、编辑、删除文件\n- 网页访问 - 查看网页内容、下载文件\n- 代码搜索 - 在项目中查找特定代码\n有什么我可以帮你的吗？"
+            "你好！\n我是Leaf，一个全能AI助手，很高兴为你服务！\n\n我可以帮你完成各种任务，比如：\n- 文件管理 - 浏览、创建、编辑、删除文件\n- 网页访问 - 查看网页内容、下载文件\n- 代码搜索 - 在项目中查找特定代码\n有什么我可以帮你的吗？"
                 .to_string(),
             2,
         );

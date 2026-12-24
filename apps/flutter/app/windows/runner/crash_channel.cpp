@@ -56,7 +56,7 @@ void ShutdownOperitCrashChannelInstance(
 /// Presents a native Windows crash dialog with the supplied details.
 void ShowOperitWindowsCrashScreen(const std::string& details) {
   const std::wstring message = Utf8ToWide(details);
-  MessageBoxW(nullptr, message.c_str(), L"Operit Leaf has stopped",
+  MessageBoxW(nullptr, message.c_str(), L"Leaf has stopped",
               MB_OK | MB_ICONERROR | MB_TASKMODAL | MB_SETFOREGROUND);
 }
 

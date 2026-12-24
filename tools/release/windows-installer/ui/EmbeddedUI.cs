@@ -53,8 +53,8 @@ namespace Operit.Installer
                     + "也可以在命令提示符中运行下列命令，记录 Windows Installer 的具体错误：\r\n"
                     + "msiexec.exe /i \"" + session["OriginalDatabase"] + "\" /L*V \"%USERPROFILE%\\Desktop\\Operit2-install.log\"";
                 MessageBox.Show("安装界面无法启动。\r\n\r\n" + details
-                    + "\r\n\r\n在此提示框按 Ctrl+C 可复制完整内容。", "Operit2 安装失败", MessageBoxButton.OK, MessageBoxImage.Error);
-                throw new InstallerException("Operit2 安装初始化失败：" + error.Message, error);
+                    + "\r\n\r\n在此提示框按 Ctrl+C 可复制完整内容。", "Leaf 安装失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                throw new InstallerException("Leaf 安装初始化失败：" + error.Message, error);
             }
         }
 
@@ -77,7 +77,7 @@ namespace Operit.Installer
                 thread.Join();
                 start.Dispose();
                 exit.Dispose();
-                if (startupError != null) throw new InstallerException("Operit2 安装界面无法启动。", startupError);
+                if (startupError != null) throw new InstallerException("Leaf 安装界面无法启动。", startupError);
                 throw new InstallCanceledException();
             }
             session["INSTALLFOLDER"] = window.InstallFolder;
@@ -104,7 +104,7 @@ namespace Operit.Installer
                     return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Operit2");
                 string installedFolder = key.GetValue("InstallLocation") as string;
                 if (string.IsNullOrEmpty(installedFolder))
-                    throw new InstallerException("现有 Operit2 安装信息不完整：缺少安装目录。");
+                    throw new InstallerException("现有 Leaf 安装信息不完整：缺少安装目录。");
                 return installedFolder;
             }
         }
@@ -139,7 +139,7 @@ namespace Operit.Installer
                 }
                 if (action == "OperitInstallCompleted") committed = true;
                 string label = null;
-                if (action == "OperitCloseApplications") label = "正在关闭已运行的 Operit2…";
+                if (action == "OperitCloseApplications") label = "正在关闭已运行的 Leaf…";
                 if (action == "OperitFinishRemoval") label = "正在清理应用入口及所选用户数据…";
                 if (action == "InstallFiles") label = "正在安装应用文件…";
                 if (action == "CreateShortcuts") label = "正在创建快捷方式…";
@@ -182,7 +182,7 @@ namespace Operit.Installer
             if (messageType == InstallMessage.FilesInUse || messageType == InstallMessage.RMFilesInUse)
             {
                 committed = false;
-                diagnostics.AddFailure(0, "Operit2 或相关文件正在使用中。请退出 Operit2 的所有窗口、托盘和后台进程后重新运行安装程序。\r\n"
+                diagnostics.AddFailure(0, "Leaf 或相关文件正在使用中。请退出 Leaf 的所有窗口、托盘和后台进程后重新运行安装程序。\r\n"
                     + (record == null ? "Windows Installer 未提供占用进程详情。" : record.ToString()), filesInUse: true);
                 window.Dispatcher.Invoke(new Action(window.ShowFailure));
                 return MessageResult.Cancel;

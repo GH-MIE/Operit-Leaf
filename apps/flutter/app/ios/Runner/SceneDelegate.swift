@@ -44,7 +44,7 @@ class SceneDelegate: FlutterSceneDelegate {
     }
     let alert = UIAlertController(
       title: NSLocalizedString("data_rescue.title", comment: "Data Rescue quick action alert title"),
-      message: NSLocalizedString("data_rescue.reopen_message", comment: "Instructions when Data Rescue is requested while Operit is still running"),
+      message: NSLocalizedString("data_rescue.reopen_message", comment: "Instructions when Data Rescue is requested while Leaf is still running"),
       preferredStyle: .alert
     )
     alert.addAction(UIAlertAction(title: NSLocalizedString("data_rescue.acknowledge", comment: "Dismiss the Data Rescue alert"), style: .default))

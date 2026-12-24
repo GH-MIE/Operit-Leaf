@@ -205,7 +205,7 @@ int run_preview(const Json &target) {
     p.buffer = p.capture->frame();
     p.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_object_ref(p.window);
-    gtk_window_set_title(GTK_WINDOW(p.window), "Operit Window Preview");
+    gtk_window_set_title(GTK_WINDOW(p.window), "Leaf Window Preview");
     gtk_window_set_wmclass(GTK_WINDOW(p.window), "operit-window-preview",
                            "OperitWindowPreview");
     gtk_window_set_decorated(GTK_WINDOW(p.window), FALSE);

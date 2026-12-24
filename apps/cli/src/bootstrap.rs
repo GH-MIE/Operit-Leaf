@@ -344,7 +344,7 @@ impl CliStorageConfig {
             "default runtime and workspace roots must share one data root"
         );
         let identity =
-            newCliIdentity("Operit".to_string()).expect("initial CLI identity name must be valid");
+            newCliIdentity("Leaf".to_string()).expect("initial CLI identity name must be valid");
         Self {
             runtimeRoot,
             workspaceRoot,

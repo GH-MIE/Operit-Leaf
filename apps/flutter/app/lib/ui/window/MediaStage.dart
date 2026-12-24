@@ -394,7 +394,7 @@ class _MediaStageState extends State<MediaStage> {
                     if (avatar == null)
                       Center(
                         child: Text(
-                          (title?.isNotEmpty == true ? title! : 'Operit')
+                          (title?.isNotEmpty == true ? title! : 'Leaf')
                               .characters
                               .first,
                           style: TextStyle(

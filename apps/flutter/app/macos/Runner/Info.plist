@@ -35,26 +35,26 @@
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Operit uses your current location only when you request a location attachment.</string>
+	<string>Leaf uses your current location only when you request a location attachment.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Operit uses your current location only when you request a location attachment.</string>
+	<string>Leaf uses your current location only when you request a location attachment.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Operit Leaf uses the camera to scan device connection codes and capture photos for chat attachments.</string>
+	<string>Leaf uses the camera to scan device connection codes and capture photos for chat attachments.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoadsForMedia</key>
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Operit Leaf records speech for text recognition.</string>
+	<string>Leaf records speech for text recognition.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Operit uses System Events to identify running applications when you use app management tools.</string>
+	<string>Leaf uses System Events to identify running applications when you use app management tools.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_operit-link._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Operit Leaf uses the local network to discover and connect to nearby devices in your device space.</string>
+	<string>Leaf uses the local network to discover and connect to nearby devices in your device space.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -113,7 +113,7 @@ class OperitDesignCaptureScope extends StatefulWidget {
   const OperitDesignCaptureScope({
     super.key,
     required this.child,
-    this.name = 'Operit',
+    this.name = 'Leaf',
   });
   final Widget child;
   final String name;
@@ -240,7 +240,7 @@ class _OperitDesignCaptureScopeState extends State<OperitDesignCaptureScope> {
 @visibleForTesting
 Future<Map<String, Object?>> captureOperitDesign(
   RenderRepaintBoundary root, {
-  String name = 'Operit',
+  String name = 'Leaf',
   bool includeReference = true,
   OperitDesignRuntime? runtime,
 }) async {

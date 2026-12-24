@@ -343,7 +343,7 @@ class _DataRescueScreenState extends State<_DataRescueScreen> {
           name: name,
           acceptedTypeGroups: const [
             XTypeGroup(
-              label: 'Operit data rescue',
+              label: 'Leaf data rescue',
               extensions: ['zip'],
               mimeTypes: ['application/zip'],
             ),
@@ -419,7 +419,7 @@ class _DataRescueScreenState extends State<_DataRescueScreen> {
         }),
         acceptedTypeGroups: const [
           XTypeGroup(
-            label: 'Operit data rescue',
+            label: 'Leaf data rescue',
             extensions: ['zip'],
             mimeTypes: ['application/zip'],
           ),

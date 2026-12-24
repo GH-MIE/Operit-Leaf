@@ -1,6 +1,6 @@
 ## 致谢
 
-Operit Leaf 的全部核心能力来自上游项目 Operit2，感谢 AAswordman 及其贡献者的开源工作。
+Leaf 的全部核心能力来自上游项目 Operit2，感谢 AAswordman 及其贡献者的开源工作。
 
 - 上游仓库：https://github.com/AAswordman/Operit2
 - 官方网站：https://operit.app

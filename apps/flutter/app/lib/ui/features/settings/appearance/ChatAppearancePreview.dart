@@ -78,7 +78,7 @@ class _ChatAppearancePreviewState extends State<ChatAppearancePreview> {
   Widget build(BuildContext context) {
     final controller = OperitTheme.of(context);
     final snapshot = controller.themePreferenceSnapshot;
-    const roleName = 'Operit';
+    const roleName = 'Leaf';
     final l10n = context.l10n;
     final splitter =
         widget.viewModel?.splitMarkdownContent ?? _splitPreviewContent;

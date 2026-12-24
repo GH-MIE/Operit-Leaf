@@ -65,10 +65,10 @@ function canonicalTag(tags: Tag[], id: string): Tag {
 
 /** Converts the schema-declared Operit extension to a full, staged character record. */
 function decodeOperitExtension(value: unknown, tags: Tag[], changes: TagChanges): Card {
-  assertObject(value, "Operit 酒馆扩展");
+  assertObject(value, "Leaf 酒馆扩展");
   const extension: Record<string, unknown> = { schema: "operit_character_card_v1", ...value };
-  assertString(extension.schema, "Operit 扩展 schema");
-  assertObject(extension.character_card, "Operit 扩展角色卡");
+  assertString(extension.schema, "Leaf 扩展 schema");
+  assertObject(extension.character_card, "Leaf 扩展角色卡");
   const payload: Record<string, unknown> = { ...createCharacterDraft(), attachedTags: [], ...extension.character_card };
   assertStrings(payload.attachedTagIds, "扩展角色标签标识");
   if (!Array.isArray(payload.attachedTags)) throw new Error("扩展角色标签必须是数组");

@@ -215,7 +215,7 @@ final class WindowPreview: NSObject, NSWindowDelegate {
     func start(_ identity: String) async throws {
         guard CGPreflightScreenCaptureAccess(), AXIsProcessTrusted() else {
             throw NSError(domain: "OperitWindowPreview", code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Grant Accessibility and Screen Recording permission to Operit before opening a window preview"])
+                userInfo: [NSLocalizedDescriptionKey: "Grant Accessibility and Screen Recording permission to Leaf before opening a window preview"])
         }
         let (pid, window) = try DeviceSurfaceInput.window(identity)
         let frame = try DeviceSurfaceInput.frame(window)
@@ -223,7 +223,7 @@ final class WindowPreview: NSObject, NSWindowDelegate {
         sourceApplication = NSRunningApplication(processIdentifier: pid); sourceWindow = window; sourceSize = frame.size
         let inset = titleInset(window, frame: frame)
         contentSize = CGSize(width: frame.width, height: frame.height - inset)
-        panel.title = "Operit Window Preview"
+        panel.title = "Leaf Window Preview"
         panel.animationBehavior = .none
         panel.isFloatingPanel = true; panel.level = .floating
         panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false

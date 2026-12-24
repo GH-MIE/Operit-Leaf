@@ -423,7 +423,7 @@ final class AppleRuntimeChannel: NSObject, UIDocumentInteractionControllerDelega
           throw RuntimeChannelError.invalidState("iOS host event delivery failed: \(response)")
         }
       } catch {
-        NSLog("Operit iOS host event failed: %@", error.localizedDescription)
+        NSLog("Leaf iOS host event failed: %@", error.localizedDescription)
       }
     }
   }
@@ -1489,7 +1489,7 @@ private enum AppleCrashChannel {
           result(FlutterError(code: "CRASH_VIEW_UNAVAILABLE", message: "native crash view is unavailable", details: nil))
           return
         }
-        let alert = UIAlertController(title: "Operit Leaf has stopped", message: details, preferredStyle: .alert)
+        let alert = UIAlertController(title: "Leaf has stopped", message: details, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Close", style: .destructive))
         viewController.present(alert, animated: true) {
           result(nil)

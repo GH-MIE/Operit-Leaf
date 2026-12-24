@@ -239,7 +239,7 @@ impl TerminalHost for WindowsTerminalHost {
                     description: match bash {
                         Ok(_) => "Bundled Windows Bash terminal".to_string(),
                         Err(error) => format!(
-                            "Bundled Windows Bash unavailable: {}. Reinstall the complete Operit Windows package.",
+                            "Bundled Windows Bash unavailable: {}. Reinstall the complete Leaf Windows package.",
                             error.message,
                         ),
                     },
@@ -1114,7 +1114,7 @@ fn bundledBashExecutable() -> HostResult<PathBuf> {
     let executable = std::env::current_exe()?;
     let root = executable
         .parent()
-        .ok_or_else(|| HostError::new("Operit executable has no parent directory"))?;
+        .ok_or_else(|| HostError::new("Leaf executable has no parent directory"))?;
     // Invoke the packaged interpreter directly, without the compatibility launcher.
     let bashExecutable = root.join("bash/usr/bin/bash.exe");
     if !bashExecutable.is_file() {
@@ -1132,7 +1132,7 @@ fn bundledPowerShellExecutable() -> HostResult<PathBuf> {
     let executable = std::env::current_exe()?;
     let root = executable
         .parent()
-        .ok_or_else(|| HostError::new("Operit executable has no parent directory"))?;
+        .ok_or_else(|| HostError::new("Leaf executable has no parent directory"))?;
     let powershellExecutable = root.join("powershell/pwsh.exe");
     if !powershellExecutable.is_file() {
         return Err(HostError::new(format!(

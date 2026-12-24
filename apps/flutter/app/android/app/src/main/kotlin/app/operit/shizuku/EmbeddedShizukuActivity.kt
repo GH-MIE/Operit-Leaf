@@ -16,7 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import rikka.shizuku.Shizuku
 import java.util.concurrent.Executors
 
-/** Hosts Shizuku's copied home cards and pairing flow inside the Operit APK. */
+/** Hosts Shizuku's copied home cards and pairing flow inside the Leaf APK. */
 class EmbeddedShizukuActivity : ShizukuAppBarActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var cards: RecyclerView

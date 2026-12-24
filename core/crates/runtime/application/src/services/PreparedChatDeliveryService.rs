@@ -158,7 +158,7 @@ impl PreparedChatDeliveryService {
             .await
             .commitPreparedAssistantMessage(&request.chatId, Self::textMessage(&request.text, request.timestamp))?;
         let error = if request.notify && !duplicate {
-            send(host, &request.chatId, "Operit", &request.text).await.err()
+            send(host, &request.chatId, "Leaf", &request.text).await.err()
         } else {
             None
         };

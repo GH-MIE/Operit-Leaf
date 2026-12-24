@@ -32,7 +32,7 @@ impl StorageLease {
         let file = private_file(&application.join(".operit-data.lock"), false)?;
         let result = if maintenance { file.try_lock_exclusive() } else { FileExt::try_lock_shared(&file) };
         result.map_err(|error| match (maintenance, error.kind()) {
-            (true, std::io::ErrorKind::WouldBlock) => format!("Data is in use. Close all Operit windows, background services, and CLI processes before data maintenance: {error}"),
+            (true, std::io::ErrorKind::WouldBlock) => format!("Data is in use. Close all Leaf windows, background services, and CLI processes before data maintenance: {error}"),
             (false, std::io::ErrorKind::WouldBlock) => format!("Data maintenance is active. Close the Data Rescue session before normal startup: {error}"),
             _ => format!("Cannot acquire {} storage access at {}: {error}", if maintenance { "exclusive maintenance" } else { "shared runtime" }, application.display()),
         })?;

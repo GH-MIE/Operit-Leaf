@@ -6,4 +6,4 @@ import 'package:flutter/foundation.dart';
 const operitDebugVariant = kDebugMode;
 
 /// Identifies this application in Flutter surfaces and browser window titles.
-const operitAppDisplayName = operitDebugVariant ? 'Operit Leaf Debug' : 'Operit Leaf';
+const operitAppDisplayName = operitDebugVariant ? 'Leaf Debug' : 'Leaf';

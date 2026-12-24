@@ -132,7 +132,7 @@ void main() {
       await tester.pump();
       expect(calls.last.method, action);
     }
-    final title = find.text('Operit Leaf Debug');
+    final title = find.text('Leaf Debug');
     expect(title, findsOneWidget);
     await tester.tap(title);
     await tester.pump(const Duration(milliseconds: 80));

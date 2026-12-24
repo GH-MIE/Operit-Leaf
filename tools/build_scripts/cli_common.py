@@ -143,7 +143,7 @@ exit /b %ERRORLEVEL%
     )
     write_text_file(
         package_dir / "README.txt",
-        """Operit2 CLI for Windows
+        """Leaf CLI for Windows
 
 Install:
   install.bat
@@ -187,7 +187,7 @@ chmod +x "$source_file"
     )
     write_text_file(
         package_dir / "README.txt",
-        """Operit2 CLI for Linux/macOS
+        """Leaf CLI for Linux/macOS
 
 Install:
   chmod +x install.sh

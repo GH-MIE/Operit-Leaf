@@ -153,7 +153,7 @@ fn check(code: i32) -> HostResult<()> {
     match code {
         0 => Ok(()),
         -65570 => Err(hostError(
-            "local-network access was denied; enable Local Network for Operit2 in system settings",
+            "local-network access was denied; enable Local Network for Leaf in system settings",
         )),
         _ => Err(hostError(format!("DNS-SD error {code}"))),
     }

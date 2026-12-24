@@ -6,12 +6,12 @@
     <string name="root_su_path_error">Введите допустимый путь к su без переноса строки.</string>
     <string name="root_save_authorize">Сохранить и проверить доступ</string>
     <string name="operit_shared_storage">Внутренняя память</string>
-    <string name="operit_documents_private">Данные приложения Operit Leaf</string>
-    <string name="operit_documents_runtime">Данные среды Operit Leaf</string>
-    <string name="operit_documents_workspaces">Рабочие области Operit Leaf</string>
+    <string name="operit_documents_private">Данные приложения Leaf</string>
+    <string name="operit_documents_runtime">Данные среды Leaf</string>
+    <string name="operit_documents_workspaces">Рабочие области Leaf</string>
     <string name="data_rescue_shortcut_short">Восстановление данных</string>
     <string name="data_rescue_shortcut_long">Открыть средство восстановления данных</string>
-    <string name="operit_core_service_name">Ядро Operit</string>
+    <string name="operit_core_service_name">Ядро Leaf</string>
     <string name="operit_core_service_status">Ядро работает в фоновом режиме</string>
     <string name="background_task_settings">Фоновые задачи</string>
     <string name="background_battery_usage">Использование батареи приложением · Выберите «Без ограничений»</string>

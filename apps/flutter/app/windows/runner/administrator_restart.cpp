@@ -109,7 +109,7 @@ void ValidateRestartParent(HANDLE parent) {
   const auto current_user = ProcessUser(::GetCurrentProcess());
   if (!::EqualSid(reinterpret_cast<const TOKEN_USER*>(parent_user.data())->User.Sid,
                   reinterpret_cast<const TOKEN_USER*>(current_user.data())->User.Sid)) {
-    throw std::runtime_error("Restart Operit as administrator using the same Windows account");
+    throw std::runtime_error("Restart Leaf as administrator using the same Windows account");
   }
 }
 

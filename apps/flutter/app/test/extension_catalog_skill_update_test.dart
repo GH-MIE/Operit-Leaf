@@ -58,7 +58,7 @@ void main() {
     expect(controller.updatableEntries(), isEmpty);
     expect(
       controller.findEntry('skill', 'PackageBuilder')!.displayName,
-      'Operit 插件开发套件',
+      'Leaf 插件开发套件',
     );
   });
 }
@@ -75,7 +75,7 @@ class _SkillUpdateBridge extends OperitRuntimeBridge {
     id: 'PackageBuilder',
     kind: 'skill',
     source: 'builtin',
-    displayName: updated ? 'Operit 插件开发套件' : 'PackageBuilder',
+    displayName: updated ? 'Leaf 插件开发套件' : 'PackageBuilder',
     description: 'Plugin development skill',
     version: '',
     authors: const [],

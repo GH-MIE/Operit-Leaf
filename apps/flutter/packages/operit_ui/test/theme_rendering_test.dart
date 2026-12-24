@@ -239,7 +239,7 @@ void main() {
       );
       final mono = await fonts.readBytes(kCascadiaMonoFontId);
       ThemeFontGlyphs(mono).requireText(
-        'Operit2 Theme Preview 0123456789 {}[]()',
+        'Leaf Theme Preview 0123456789 {}[]()',
         reference: kCascadiaMonoFontId,
       );
     },

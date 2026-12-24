@@ -19,10 +19,10 @@ class PluginSdkActivationActivity : Activity() {
             try {
                 val response = JSONObject(OperitRuntimeNative.runtimeBootstrapRead(host.defaultRuntimeRootPath()))
                 check(response.getBoolean("ok")) { response.getString("error") }
-                check(!response.isNull("value")) { "Open Operit and configure local storage before using the Plugin SDK" }
+                check(!response.isNull("value")) { "Open Leaf and configure local storage before using the Plugin SDK" }
                 val config = JSONObject(response.getString("value"))
-                check(config.getBoolean("confirmed")) { "Operit local storage has not been confirmed" }
-                check(File(config.getString("runtimeRoot")).isAbsolute && File(config.getString("workspaceRoot")).isAbsolute) { "Operit storage roots must be absolute" }
+                check(config.getBoolean("confirmed")) { "Leaf local storage has not been confirmed" }
+                check(File(config.getString("runtimeRoot")).isAbsolute && File(config.getString("workspaceRoot")).isAbsolute) { "Leaf storage roots must be absolute" }
                 val identity = config.getString("activeIdentityId")
                 check(Regex("^identity-[a-z0-9-]+$").matches(identity)) { "Invalid runtime identity" }
                 val identities = config.getJSONArray("identities")

@@ -353,7 +353,7 @@ void main() {
             expect(tester.getTopLeft(aiBody).dx, closeTo(contentLeft, 0.01));
             final title = find.descendant(
               of: ai,
-              matching: find.text('Operit'),
+              matching: find.text('Leaf'),
             );
             expect(tester.getTopLeft(title).dx, closeTo(contentLeft, 0.01));
             expect(find.byType(ChatAvatarImage), findsNothing);
@@ -442,7 +442,7 @@ void main() {
     final ai = tester.widget<CursorStyleChatMessage>(
       find.byType(CursorStyleChatMessage).last,
     );
-    expect(ai.message.roleName, 'Operit');
+    expect(ai.message.roleName, 'Leaf');
     expect(ai.message.outputDurationMs, 1200);
     expect(
       find.text(formatModelProviderLabel(ai.message, snapshot)),

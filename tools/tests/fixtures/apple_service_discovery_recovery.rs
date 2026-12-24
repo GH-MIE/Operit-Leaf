@@ -421,7 +421,7 @@ fn permissionErrorSurvivesHangupWithoutRepeatedPrefixes() {
     setup(&[Scenario::Denied, Scenario::Healthy]);
     EVENTS_ENABLED.store(true, Ordering::SeqCst);
     let host = discovery::AppleServiceDiscoveryHost::default();
-    assert_eq!(host.discover(KIND, 30).unwrap_err().to_string(), "Bonjour discovery: local-network access was denied; enable Local Network for Operit2 in system settings");
+    assert_eq!(host.discover(KIND, 30).unwrap_err().to_string(), "Bonjour discovery: local-network access was denied; enable Local Network for Leaf in system settings");
     assert_eq!(host.discover(KIND, 30).unwrap().len(), 1);
     drop(host);
     assert_eq!(LIVE.load(Ordering::SeqCst), 0);

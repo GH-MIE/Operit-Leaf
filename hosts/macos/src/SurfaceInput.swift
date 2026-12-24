@@ -281,7 +281,7 @@ final class DeviceSurfaceInput {
         let active = inputs.contains { $0["type"] as? String != "release" }
         if active || parameters["check_permissions"] as? Bool == true {
             guard permitted() else {
-                throw Self.failure("Grant Accessibility permission to Operit in System Settings → Privacy & Security → Accessibility, then retry taking control")
+                throw Self.failure("Grant Accessibility permission to Leaf in System Settings → Privacy & Security → Accessibility, then retry taking control")
             }
         }
         // A release must never depend on a still-connected source or on permission still being granted.

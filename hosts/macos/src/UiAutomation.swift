@@ -192,7 +192,7 @@ enum UiAutomation {
     }
 
     private static func screenshot(_ frame: CGRect, window: CGWindowID?) throws -> [String: String] {
-        guard CGPreflightScreenCaptureAccess() else { throw failure("Grant Screen Recording permission to Operit") }
+        guard CGPreflightScreenCaptureAccess() else { throw failure("Grant Screen Recording permission to Leaf") }
         guard let image = CGWindowListCreateImage(window == nil ? frame : .null,
                   window == nil ? .optionOnScreenOnly : .optionIncludingWindow, window ?? kCGNullWindowID,
                   [.boundsIgnoreFraming, .nominalResolution]),
@@ -285,7 +285,7 @@ enum UiAutomation {
             throw failure("Select a window before sending input. macOS automation cannot control the system pointer.")
         }
         if operation == "capture_screenshot", selected == nil { return try screenshot(desktopFrame(), window: nil) }
-        guard AXIsProcessTrusted() else { throw failure("Grant Accessibility permission to Operit in System Settings") }
+        guard AXIsProcessTrusted() else { throw failure("Grant Accessibility permission to Leaf in System Settings") }
         if operation == "list_windows" || operation == "list_surface_windows" { return listWindows(params) }
         let pid: pid_t, window: AXUIElement
         if let selected = selected {
@@ -318,7 +318,7 @@ enum UiAutomation {
         if operation == "capture_screenshot" {
             return try screenshot(frame, window: DeviceSurfaceInput.windowNumber(DeviceSurfaceInput.nativeWindows(), pid: pid, frame: frame))
         }
-        guard CGPreflightPostEventAccess() else { throw failure("Grant Accessibility permission to Operit in System Settings") }
+        guard CGPreflightPostEventAccess() else { throw failure("Grant Accessibility permission to Leaf in System Settings") }
         let action: [String: Any] = ["operation": operation, "parameters": params]
         let input = DeviceSurfaceInput(post: { _ in throw failure("Missing window input destination") })
         if operation != "set_input_text" {

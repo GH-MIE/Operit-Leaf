@@ -201,7 +201,7 @@ JSON.stringify((window.__operitUserscriptMenuCommands || []).map(function(item, 
   };
   window.GM_info = {
     script: scriptMetadata,
-    scriptHandler: 'Operit',
+    scriptHandler: 'Leaf',
     version: 'workspace-browser'
   };
   window.GM_log = function() {
@@ -260,7 +260,7 @@ JSON.stringify((window.__operitUserscriptMenuCommands || []).map(function(item, 
   };
   window.GM_notification = function(details) {
     const text = typeof details === 'string' ? details : (details && (details.text || details.title)) || '';
-    if (text) console.log('[Operit userscript notification] ' + text);
+    if (text) console.log('[Leaf userscript notification] ' + text);
   };
   window.GM_registerMenuCommand = function(caption, command) {
     menuCommands.push({ scriptName: scriptName, caption: String(caption), command: command });
@@ -301,7 +301,7 @@ $source
     reportRuntime('ran', $ranMessage);
   } catch (error) {
     reportRuntime('error', String(error));
-    console.error('[Operit userscript] ' + scriptName + ': ' + error);
+    console.error('[Leaf userscript] ' + scriptName + ': ' + error);
   }
 })();
 ''';

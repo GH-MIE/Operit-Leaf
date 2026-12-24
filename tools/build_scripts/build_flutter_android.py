@@ -83,7 +83,7 @@ def android_release_store_file(signing: dict[str, str], signing_properties: Path
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build the Operit2 Android Flutter app.")
+    parser = argparse.ArgumentParser(description="Build the Leaf Android Flutter app.")
     parser.add_argument("--build-name")
     parser.add_argument("--build-number")
     parser.add_argument("--enforce-lockfile", action="store_true")

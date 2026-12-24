@@ -119,7 +119,7 @@ void main() {
     await _pumpNotice(tester);
 
     expect(find.text('Frontend toast'), findsOneWidget);
-    expect(find.text('Operit'), findsOneWidget);
+    expect(find.text('Leaf'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
     _expectTopRightNotice(tester, 'Frontend toast');
 

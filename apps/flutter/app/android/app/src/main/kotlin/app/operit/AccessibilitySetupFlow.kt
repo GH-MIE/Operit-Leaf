@@ -9,7 +9,7 @@ internal class AccessibilitySetupFlow(private val actions: Actions) {
         fun hasCurrentCompanion(): Boolean
         /** Checks whether Android permits this application to launch package installation. */
         fun canInstallPackages(): Boolean
-        fun installPermissionMessage(): String = "Allow Operit to install applications and try again."
+        fun installPermissionMessage(): String = "Allow Leaf to install applications and try again."
         /** Opens the application's unknown-source authorization screen. */
         fun authorizeInstallation(requestCode: Int)
         /** Opens the system installer for the embedded companion. */

@@ -28,7 +28,7 @@ const labels = {
   permission: ["在系统设置授权后，再打开通话窗。", "Grant permission in system settings, then open the call window."],
   setup: ["使用应用当前的语音识别和朗读配置。每个通话窗使用一个独立会话。", "Uses the selected speech recognition and voice settings. Each call window gets its own conversation."],
   system: ["已打开系统悬浮窗。", "Opened the system overlay."],
-  application: ["已打开 Operit 应用内悬浮窗。", "Opened a floating window inside Operit."],
+  application: ["已打开 Leaf 应用内悬浮窗。", "Opened a floating window inside Leaf."],
   noReply: ["本轮没有可播报的 AI 回复。", "No assistant reply was available to speak."],
   cameraFrameFailed: ["本轮未能发送摄像头画面。", "Couldn't send the camera frame for this turn."],
   you: ["你", "You"],
@@ -197,7 +197,7 @@ export function call(ctx: ComposeDslContext): ComposeNode {
   async function readPresentation(chatId: string | null) {
     const value = await characterCards.chat.presentation({ chatId });
     return {
-      identity: { title: value.identity?.title ?? "Operit",
+      identity: { title: value.identity?.title ?? "Leaf",
         avatarUri: value.identity?.avatarUri || await characterCards.defaultAvatar() },
       participants: value.kind === "group" ? value.participants : [],
     };

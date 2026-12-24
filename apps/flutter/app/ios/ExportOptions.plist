@@ -11,7 +11,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>app.operit</key>
-		<string>Operit2 App Store Distribution</string>
+		<string>Leaf App Store Distribution</string>
 	</dict>
 </dict>
 </plist>

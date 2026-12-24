@@ -1877,7 +1877,7 @@ class _EmptyChatArea extends StatelessWidget {
     }
     return Center(
       child: Text(
-        'Operit',
+        'Leaf',
         style: theme.textTheme.displaySmall?.copyWith(
           color: theme.colorScheme.primary.withValues(alpha: 0.38),
           fontWeight: OperitFontWeight.bold,

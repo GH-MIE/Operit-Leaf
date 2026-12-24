@@ -292,7 +292,7 @@ fn print_connection_qr(code: &str) -> Result<(), String> {
     }
     print!("{rendered}");
     println!("{code}");
-    println!("Scan with Operit → Add device → Scan code → Confirm join. Valid for 5 minutes; administrators approve automatically.");
+    println!("Scan with Leaf → Add device → Scan code → Confirm join. Valid for 5 minutes; administrators approve automatically.");
     io::stdout().flush().map_err(|error| error.to_string())
 }
 

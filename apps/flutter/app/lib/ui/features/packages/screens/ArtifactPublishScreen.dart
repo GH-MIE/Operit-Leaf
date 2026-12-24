@@ -18,7 +18,7 @@ import '../market/ArtifactMarketSupport.dart';
 import 'package:operit2/l10n/AppLocalization.dart';
 import 'package:operit_ui/operit_ui.dart' show OperitFontWeight;
 
-const String _forgeRepoName = 'OperitForge';
+const String _forgeRepoName = 'LeafForge';
 const List<String> _artifactMarketTypes = <String>['script', 'package'];
 
 enum _ArtifactPublishAssetSource { directUpload, githubReleaseAsset }
@@ -1544,7 +1544,7 @@ Future<_ForgeRepoInfo> _ensureForgeRepository({
             body: <String, Object?>{
               'name': _forgeRepoName,
               'description':
-                  'Operit publish-only artifact repository for release assets.',
+                  'Leaf publish-only artifact repository for release assets.',
               'private': false,
               'auto_init': true,
             },
@@ -1590,11 +1590,11 @@ Future<void> _createReadme({
     method: 'PUT',
     uri: uri,
     body: <String, Object?>{
-      'message': 'Initialize OperitForge repository',
+      'message': 'Initialize LeafForge repository',
       'sha': ?existingSha,
       'content': base64Encode(
         utf8.encode(
-          '# OperitForge\n\nThis repository stores release assets published from Operit.\n',
+          '# LeafForge\n\nThis repository stores release assets published from Leaf.\n',
         ),
       ),
     },
@@ -1930,7 +1930,7 @@ String _buildReleaseBody({
   required String version,
 }) {
   final lines = <String>[
-    '${_artifactTitleLabel(type)} artifact published by OperitForge.',
+    '${_artifactTitleLabel(type)} artifact published by LeafForge.',
     '',
     'Project ID: $projectId',
     'Runtime package ID: $runtimePackageId',

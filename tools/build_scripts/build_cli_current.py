@@ -8,7 +8,7 @@ from cli_common import build_cli_platform, parse_cli_arch_mode
 
 # Parses command-line options for the current-platform CLI build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build Operit2 CLI for the current platform.")
+    parser = argparse.ArgumentParser(description="Build Leaf CLI for the current platform.")
     parser.add_argument("--arches", default="host", choices=["host", "all", "x86_64", "aarch64"])
     return parser.parse_args()
 

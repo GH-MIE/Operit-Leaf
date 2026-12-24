@@ -54,7 +54,7 @@ void main(List<String> arguments) async {
       )) {
         runApp(
           OperitDesignCaptureScope(
-            name: 'Operit Data Rescue',
+            name: 'Leaf Data Rescue',
             child: DataRescueApp(
               canStopNormalProcess: launch['canStopNormalProcess'] == true,
               canManageFiles: launch['canManageFiles'] == true,
@@ -136,7 +136,7 @@ void main(List<String> arguments) async {
             widgetBuilder: (launch) {
               applicationStarted = true;
               return OperitDesignCaptureScope(
-                name: 'Operit Desktop Widget',
+                name: 'Leaf Desktop Widget',
                 child: DesktopWidgetWindowApp(launch: launch),
               );
             },
@@ -206,7 +206,7 @@ void main(List<String> arguments) async {
         if (!applicationStarted) {
           runApp(
             const OperitDesignCaptureScope(
-              name: 'Operit Startup Error',
+              name: 'Leaf Startup Error',
               child: StartupErrorApplication(),
             ),
           );
@@ -253,7 +253,7 @@ void _runDetachedChatWindow(DetachedChatWindowArguments arguments) {
   );
   runApp(
     OperitDesignCaptureScope(
-      name: 'Operit Detached Chat',
+      name: 'Leaf Detached Chat',
       child: DetachedChatWindowApp(arguments: arguments),
     ),
   );

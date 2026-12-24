@@ -60,7 +60,7 @@ def main() -> int:
     platform_note = ('The Linux binary is statically linked with musl and does not require glibc.\n'
                      if platform == 'linux' else 'Keep the PowerShell terminal open while using the relay.\n')
     (package / 'START-HERE.txt').write_text(
-        f'Operit2 standalone relay {version}\nTarget: {target}\nProtocol: v3\n\n'
+        f'Leaf standalone relay {version}\nTarget: {target}\nProtocol: v3\n\n'
         f'Extract this archive, then run from the extracted directory:\n{quickstart}\n\n'
         'Allow inbound TCP and UDP port 37197. The launcher/installer generates a private\n'
         'server access token on first use. Configure both devices with the same relay\n'

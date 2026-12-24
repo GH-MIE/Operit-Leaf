@@ -18,7 +18,7 @@ CLI_ARCH_CHOICES = ("host", "all", "x86_64", "aarch64")
 
 # Parses options for a native local App and CLI build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build Operit2 App and CLI for the current platform.")
+    parser = argparse.ArgumentParser(description="Build Leaf App and CLI for the current platform.")
     parser.add_argument("--products", choices=PRODUCT_CHOICES, default="all")
     parser.add_argument("--cli-arches", choices=CLI_ARCH_CHOICES, default="host")
     parser.add_argument("--macos-type", "--type", choices=MACOS_TYPES, default="sandbox")

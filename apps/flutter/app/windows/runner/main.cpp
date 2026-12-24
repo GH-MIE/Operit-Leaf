@@ -52,13 +52,13 @@ void RequireWindowsRegistrySuccess(LSTATUS result, const char* operation) {
 void ConfigureOperitWindowsToastIdentity() {
   RequireWindowsToastSuccess(
       ::SetCurrentProcessExplicitAppUserModelID(kOperitToastAppUserModelId),
-      "Failed to assign the Operit Windows notification identity.");
+      "Failed to assign the Leaf Windows notification identity.");
 
   std::array<wchar_t, 32768> executable_path{};
   const DWORD path_length = ::GetModuleFileNameW(
       nullptr, executable_path.data(), static_cast<DWORD>(executable_path.size()));
   if (path_length == 0 || path_length == executable_path.size()) {
-    throw std::runtime_error("Failed to resolve the Operit executable path.");
+    throw std::runtime_error("Failed to resolve the Leaf executable path.");
   }
 
   PWSTR start_menu_path = nullptr;
@@ -84,41 +84,41 @@ void ConfigureOperitWindowsToastIdentity() {
       "Failed to create the Windows Start Menu shortcut.");
   RequireWindowsToastSuccess(
       shell_link->SetPath(executable_path.data()),
-      "Failed to set the Operit shortcut executable path.");
+      "Failed to set the Leaf shortcut executable path.");
 
   Microsoft::WRL::ComPtr<IPropertyStore> property_store;
   RequireWindowsToastSuccess(
       shell_link.As(&property_store),
-      "Failed to access the Operit shortcut property store.");
+      "Failed to access the Leaf shortcut property store.");
   PROPVARIANT app_user_model_id;
   ::PropVariantInit(&app_user_model_id);
   RequireWindowsToastSuccess(
       ::InitPropVariantFromString(kOperitToastAppUserModelId, &app_user_model_id),
-      "Failed to create the Operit notification identity property.");
+      "Failed to create the Leaf notification identity property.");
   RequireWindowsToastSuccess(
       property_store->SetValue(PKEY_AppUserModel_ID, app_user_model_id),
-      "Failed to set the Operit notification identity on its shortcut.");
+      "Failed to set the Leaf notification identity on its shortcut.");
   ::PropVariantClear(&app_user_model_id);
   RequireWindowsToastSuccess(
       property_store->Commit(),
-      "Failed to commit the Operit shortcut notification identity.");
+      "Failed to commit the Leaf shortcut notification identity.");
 
   Microsoft::WRL::ComPtr<IPersistFile> persist_file;
   RequireWindowsToastSuccess(
       shell_link.As(&persist_file),
-      "Failed to persist the Operit Start Menu shortcut.");
+      "Failed to persist the Leaf Start Menu shortcut.");
   RequireWindowsToastSuccess(
       persist_file->Save(shortcut_path.c_str(), TRUE),
-      "Failed to save the Operit Start Menu shortcut.");
+      "Failed to save the Leaf Start Menu shortcut.");
 
   RequireWindowsToastSuccess(
       shell_link->SetArguments(L"--data-rescue"),
-      "Failed to set the Operit data rescue shortcut arguments.");
+      "Failed to set the Leaf data rescue shortcut arguments.");
   const std::filesystem::path rescue_shortcut_path =
       shortcut_directory / (std::wstring(kOperitAppName) + L" Data Rescue.lnk");
   RequireWindowsToastSuccess(
       persist_file->Save(rescue_shortcut_path.c_str(), TRUE),
-      "Failed to save the Operit data rescue shortcut.");
+      "Failed to save the Leaf data rescue shortcut.");
 }
 
 /// Registers this executable as the handler for Operit notification protocol URLs.
@@ -127,7 +127,7 @@ void ConfigureOperitNotificationProtocol() {
   const DWORD path_length = ::GetModuleFileNameW(
       nullptr, executable_path.data(), static_cast<DWORD>(executable_path.size()));
   if (path_length == 0 || path_length == executable_path.size()) {
-    throw std::runtime_error("Failed to resolve the Operit executable path.");
+    throw std::runtime_error("Failed to resolve the Leaf executable path.");
   }
 
   HKEY protocol_key = nullptr;
@@ -135,17 +135,17 @@ void ConfigureOperitNotificationProtocol() {
       ::RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Classes\\" OPERIT_WIDEN(OPERIT_URI_SCHEME), 0,
                         nullptr, 0, KEY_SET_VALUE, nullptr, &protocol_key,
                         nullptr),
-      "Failed to create the Operit notification protocol registry key.");
+      "Failed to create the Leaf notification protocol registry key.");
   const std::wstring protocol_description = L"URL:" OPERIT_WIDEN(OPERIT_APP_NAME) L" Protocol";
   RequireWindowsRegistrySuccess(
       ::RegSetValueExW(protocol_key, nullptr, 0, REG_SZ,
                        reinterpret_cast<const BYTE*>(protocol_description.c_str()),
                        static_cast<DWORD>((protocol_description.size() + 1) * sizeof(wchar_t))),
-      "Failed to set the Operit notification protocol description.");
+      "Failed to set the Leaf notification protocol description.");
   RequireWindowsRegistrySuccess(
       ::RegSetValueExW(protocol_key, L"URL Protocol", 0, REG_SZ,
                        reinterpret_cast<const BYTE*>(L""), sizeof(wchar_t)),
-      "Failed to mark the Operit notification protocol as a URL handler.");
+      "Failed to mark the Leaf notification protocol as a URL handler.");
   ::RegCloseKey(protocol_key);
 
   HKEY command_key = nullptr;
@@ -154,14 +154,14 @@ void ConfigureOperitNotificationProtocol() {
                         L"Software\\Classes\\" OPERIT_WIDEN(OPERIT_URI_SCHEME) L"\\shell\\open\\command", 0,
                         nullptr, 0, KEY_SET_VALUE, nullptr, &command_key,
                         nullptr),
-      "Failed to create the Operit notification protocol command registry key.");
+      "Failed to create the Leaf notification protocol command registry key.");
   const std::wstring command = std::wstring(L"\"") + executable_path.data() +
                                L"\" \"%1\"";
   RequireWindowsRegistrySuccess(
       ::RegSetValueExW(command_key, nullptr, 0, REG_SZ,
                        reinterpret_cast<const BYTE*>(command.c_str()),
                        static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t))),
-      "Failed to set the Operit notification protocol command.");
+      "Failed to set the Leaf notification protocol command.");
   ::RegCloseKey(command_key);
 }
 
@@ -266,7 +266,7 @@ bool ForwardHeadlessSubcommandToOperitCli(
   if (!::CreateProcessW(cli_path.c_str(), command_line.data(), nullptr, nullptr,
                         TRUE, 0, nullptr, nullptr, &startup_info,
                         &process_information)) {
-    std::fprintf(stderr, "operit2-cli.exe not found next to the Operit app\n");
+    std::fprintf(stderr, "operit2-cli.exe not found next to the Leaf app\n");
     *exit_code = 127;
     return true;
   }
@@ -315,7 +315,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   try {
     if (!::SetEnvironmentVariableW(L"OPERIT_PLUGIN_SDK_INSTANCE", OPERIT_WIDEN(OPERIT_PLUGIN_SDK_INSTANCE)) ||
         !::SetEnvironmentVariableW(L"OPERIT_DEBUG_VARIANT", OPERIT_WIDEN(OPERIT_DEBUG_ENV_VALUE))) {
-      throw std::runtime_error("Cannot set the Operit Host identity");
+      throw std::runtime_error("Cannot set the Leaf Host identity");
     }
     // Attach to console when present (e.g., 'flutter run') or create a
     // new console when running with a debugger.
@@ -350,7 +350,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (!data_rescue && !child_window) {
       sdk_owner = ::CreateMutexW(nullptr, FALSE, L"Local\\" OPERIT_WIDEN(OPERIT_APP_NAME) L".PluginSdkOwner");
       if (sdk_owner == nullptr) {
-        throw std::runtime_error("Cannot create Operit Plugin SDK process identity");
+        throw std::runtime_error("Cannot create Leaf Plugin SDK process identity");
       }
       const bool existing_owner = ::GetLastError() == ERROR_ALREADY_EXISTS;
       if (existing_owner) {

@@ -135,7 +135,7 @@ def assemble(apk: Path, output: Path, *, release_version: str | None = None,
             data = path.read_bytes().replace(b"\r\n", b"\n")
             if name == "module.prop" and release_version is not None:
                 properties = dict(line.split("=", 1) for line in data.decode().splitlines() if "=" in line)
-                properties.update(version=release_version, versionCode=build_number, name="Operit2 Android Module")
+                properties.update(version=release_version, versionCode=build_number, name="Leaf Android Module")
                 data = "".join(f"{key}={value}\n" for key, value in properties.items()).encode()
             entries[name] = (data, path.suffix == ".sh" or path.name == "operit-host-ctl")
     manifest = {"format": 3, "app": "android-module", "moduleProtocol": 1, "abi": "arm64-v8a",

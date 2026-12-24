@@ -661,7 +661,7 @@ fn install_cli_from_source(
 ) -> Result<(), String> {
     if !source.is_file() {
         return Err(format!(
-            "Operit2 CLI binary not found: {}",
+            "Leaf CLI binary not found: {}",
             source.display()
         ));
     }

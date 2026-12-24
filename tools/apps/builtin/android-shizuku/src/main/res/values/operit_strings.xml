@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="operit_external_title">External Shizuku</string>
-    <string name="operit_external_description">Already using Shizuku? Start it, then connect and authorize Operit here. Sui users can connect directly below. Switching stops the built-in service; external service startup is managed by its own app.</string>
+    <string name="operit_external_description">Already using Shizuku? Start it, then connect and authorize Leaf here. Sui users can connect directly below. Switching stops the built-in service; external service startup is managed by its own app.</string>
     <string name="operit_external_authorize">Connect and authorize</string>
     <string name="operit_use_sui">Use Sui</string>
     <string name="operit_stop_service">Stop service</string>

@@ -17,7 +17,7 @@ function Get-OperitRegisteredFolder {
     if ($null -eq $key) { return $null }
     try { $registered = [string]$key.GetValue('InstallLocation') }
     finally { $key.Dispose() }
-    if ([string]::IsNullOrWhiteSpace($registered)) { throw 'Operit MSI registration is missing InstallLocation.' }
+    if ([string]::IsNullOrWhiteSpace($registered)) { throw 'Leaf MSI registration is missing InstallLocation.' }
     return $registered
 }
 
@@ -49,7 +49,7 @@ function Get-OperitInstallation([string]$Executable) {
         return [pscustomobject]@{ msi = $false; folder = $folder }
     }
     $products = @(Get-OperitInstalledMsiProducts)
-    if ($products.Count -ne 1) { throw 'The current user must have exactly one registered Operit MSI product.' }
+    if ($products.Count -ne 1) { throw 'The current user must have exactly one registered Leaf MSI product.' }
     return [pscustomobject]@{
         msi = $true
         folder = $folder
@@ -94,7 +94,7 @@ function Get-OperitMsiMetadata([string]$Package) {
 
 # Rejects unrelated, machine-wide, misnamed, and non-upgrade packages before shutdown.
 function Assert-OperitMsiUpdate($Installation, $Metadata, [string]$Package) {
-    if (-not $Installation.msi) { throw 'The running application is not owned by an Operit MSI installation.' }
+    if (-not $Installation.msi) { throw 'The running application is not owned by a Leaf MSI installation.' }
     if ($Metadata.upgradeCode -ne $OperitUpgradeCode -or $Metadata.productName -cne 'Operit2' -or $Metadata.manufacturer -cne 'Operit') {
         throw 'The update package does not belong to the Operit MSI product family.'
     }
@@ -149,7 +149,7 @@ function Invoke-OperitMsiUpdate([int]$ParentPid, [string]$Package, [string]$Exec
         $parent.Dispose()
         $running = @(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($Executable)) -ErrorAction SilentlyContinue |
             Where-Object { [string]::Equals((ConvertTo-OperitPath $_.Path), (ConvertTo-OperitPath $Executable), [StringComparison]::OrdinalIgnoreCase) })
-        if ($running.Count -gt 0) { throw 'Another instance is using this Operit installation. Close it before updating.' }
+        if ($running.Count -gt 0) { throw 'Another instance is using this Leaf installation. Close it before updating.' }
         $current = Get-OperitInstallation $Executable
         if ($current.productCode -ne $installation.productCode -or $current.version -ne $installation.version) {
             throw 'The installed MSI product changed while this update was waiting.'
@@ -164,7 +164,7 @@ function Invoke-OperitMsiUpdate([int]$ParentPid, [string]$Package, [string]$Exec
         $process = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'msiexec.exe') -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
         if ($process.ExitCode -eq 3010) {
             Write-OperitUpdateResult $Log 'system_restart_required' $metadata.release 'Windows restart is required to finish installation.'
-            Show-OperitUpdateMessage 'Operit 更新需要重启 Windows 才能完成。请保存其他工作后重启电脑。' 'Operit 更新'
+            Show-OperitUpdateMessage 'Leaf 更新需要重启 Windows 才能完成。请保存其他工作后重启电脑。' 'Leaf 更新'
             return
         }
         if ($process.ExitCode -ne 0) { throw "Windows Installer failed with exit code $($process.ExitCode)." }
@@ -182,7 +182,7 @@ function Invoke-OperitMsiUpdate([int]$ParentPid, [string]$Package, [string]$Exec
         if ($null -ne $metadata) { $version = $metadata.release }
         Write-OperitUpdateResult $Log 'failed' $version $details
         if ($readyPublished) {
-            Show-OperitUpdateMessage ('Operit 更新未完成。' + [Environment]::NewLine + $details + [Environment]::NewLine + '日志：' + $Log) 'Operit 更新失败'
+            Show-OperitUpdateMessage ('Leaf 更新未完成。' + [Environment]::NewLine + $details + [Environment]::NewLine + '日志：' + $Log) 'Leaf 更新失败'
         }
         exit 1
     } finally {

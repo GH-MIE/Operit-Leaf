@@ -74,7 +74,7 @@ def release_asset_name(product: str, platform: str, arch: str, extension: str, b
     elif build_type is not None:
         raise ValueError("Build types apply only to macOS App packages")
     suffix = f"-{build_type}" if build_type else ""
-    return f"operit-leaf-{product}-{platform}-{arch}{suffix}-{release_version()}.{extension}"
+    return f"leaf-{product}-{platform}-{arch}{suffix}-{release_version()}.{extension}"
 
 
 # Returns the exact filenames accepted for the current release across all targets.

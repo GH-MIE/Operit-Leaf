@@ -39,7 +39,7 @@ pub(crate) fn requireRootArguments() -> HostResult<Vec<String>> {
     }
     match privileges()?.select()? {
         ShellTransport::Root(arguments) => Ok(arguments),
-        _ => Err(HostError::new("Android chroot requires Root authorization for Operit")),
+        _ => Err(HostError::new("Android chroot requires Root authorization for Leaf")),
     }
 }
 

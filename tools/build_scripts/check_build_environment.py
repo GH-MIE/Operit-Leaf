@@ -31,7 +31,7 @@ class CheckResult:
 
 # Parses command-line options for build environment validation.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Check Operit2 build environment requirements.")
+    parser = argparse.ArgumentParser(description="Check Leaf build environment requirements.")
     parser.add_argument("--products", choices=PRODUCT_CHOICES, default="all")
     parser.add_argument("--cli-arches", choices=CLI_ARCH_CHOICES, default="host")
     parser.add_argument("--include-ios", action="store_true")
@@ -381,7 +381,7 @@ def main() -> int:
     args = parse_args()
     checks = build_checks(args)
     failed = [check for check in checks if not check.ok]
-    print("Operit2 build environment check")
+    print("Leaf build environment check")
     print(f"Host: {host_platform()} {host_arch()}")
     for check in checks:
         prefix = "OK" if check.ok else "MISSING"

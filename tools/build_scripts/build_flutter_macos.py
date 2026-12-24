@@ -50,7 +50,7 @@ def package_macos_app(archive_path: Path | None = None, build_type: str = "sandb
 
 # Parses command-line options for the macOS Flutter build.
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build the Operit2 macOS Flutter app.")
+    parser = argparse.ArgumentParser(description="Build the Leaf macOS Flutter app.")
     parser.add_argument("--type", choices=MACOS_TYPES, default="sandbox", help="macOS distribution type (default: sandbox).")
     parser.add_argument("--build-name")
     parser.add_argument("--build-number")

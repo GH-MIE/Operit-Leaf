@@ -3185,7 +3185,7 @@ impl MessageProcessingDelegate {
             let handler = self.toolPkgHandler.as_ref().expect("Message notifications require their runtime tool handler");
             publishOwnerAppNotificationScoped(&handler.getContext().ownerInteractionScope, RuntimeHostInteractionAppNotificationPayload {
                 notificationType: "ai_message_completed".to_string(),
-                title: "Operit".to_string(),
+                title: "Leaf".to_string(),
                 message: aiMessageNotificationPreview(&aiMessage.parts),
                 chatId: Some(chatId.clone()),
                 messageTimestamp: Some(aiMessage.timestamp),
@@ -3223,7 +3223,7 @@ impl MessageProcessingDelegate {
                 if let Some(assistant) = assistant {
                     let handler = self.toolPkgHandler.as_ref().expect("Message notifications require their runtime tool handler");
             publishOwnerAppNotificationScoped(&handler.getContext().ownerInteractionScope, RuntimeHostInteractionAppNotificationPayload {
-                        notificationType: "ai_message_completed".to_string(), title: "Operit".to_string(),
+                        notificationType: "ai_message_completed".to_string(), title: "Leaf".to_string(),
                         message: aiMessageNotificationPreview(&assistant.parts), chatId: Some(chatId.to_string()),
                         messageTimestamp: Some(assistant.timestamp),
                     });

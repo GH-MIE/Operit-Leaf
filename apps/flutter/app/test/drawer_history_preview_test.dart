@@ -744,7 +744,7 @@ void main() {
                   child: SizedBox(
                     width: headerWidth,
                     child: SidebarInfoCard(
-                      brandName: 'Operit',
+                      brandName: 'Leaf',
                       appearance: const NavigationDrawerAppearance(
                         containerColor: Colors.white,
                         titleColor: Colors.black,
@@ -773,7 +773,7 @@ void main() {
         final tabs = tester.getRect(
           find.byKey(const ValueKey('test-tab-switch')),
         );
-        final brand = tester.getRect(find.text('Operit'));
+        final brand = tester.getRect(find.text('Leaf'));
         expect(tabs.right, lessThanOrEqualTo(headerWidth));
         expect(brand.right, lessThanOrEqualTo(tabs.left));
         expect(brand.width, greaterThan(0));
