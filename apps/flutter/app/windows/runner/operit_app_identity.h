@@ -2,13 +2,13 @@
 #define RUNNER_OPERIT_APP_IDENTITY_H_
 
 #ifdef OPERIT_DEBUG_VARIANT
-#define OPERIT_APP_NAME "Leaf Debug"
+#define OPERIT_APP_NAME "Operit Leaf Debug"
 #define OPERIT_APP_USER_MODEL_ID "app.operit.operit2.debug"
 #define OPERIT_URI_SCHEME "operit2-debug"
 #define OPERIT_PLUGIN_SDK_INSTANCE "debug"
 #define OPERIT_DEBUG_ENV_VALUE "1"
 #else
-#define OPERIT_APP_NAME "Leaf"
+#define OPERIT_APP_NAME "Operit Leaf"
 #define OPERIT_APP_USER_MODEL_ID "app.operit.operit2"
 #define OPERIT_URI_SCHEME "operit2"
 #define OPERIT_PLUGIN_SDK_INSTANCE ""

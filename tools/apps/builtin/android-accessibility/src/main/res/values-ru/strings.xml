@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Leaf · Спецвозможности</string>
+    <string name="app_name">Operit Leaf · Спецвозможности</string>
     <string name="service_description">Позволяет Leaf находить системные окна, читать структуру их интерфейсов и взаимодействовать с выбранным окном.</string>
-    <string name="brand_name">Leaf · Спецвозможности</string>
+    <string name="brand_name">Operit Leaf · Спецвозможности</string>
     <string name="provider_label">Дополнение для Leaf</string>
     <string name="hero_title">Управление экраном через Leaf</string>
     <string name="hero_description">Подключите службу, чтобы Leaf мог читать интерфейсы и выполнять запрошенные вами действия.</string>

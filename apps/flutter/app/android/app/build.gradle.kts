@@ -174,7 +174,7 @@ android {
 
     defaultConfig {
         applicationId = if (operitExternalRuntime) "mie.operit.leaf.module" else "mie.operit.leaf"
-        manifestPlaceholders["operitAppLabel"] = if (operitExternalRuntime) "Leaf (Module)" else "Leaf"
+        manifestPlaceholders["operitAppLabel"] = if (operitExternalRuntime) "Operit Leaf (Module)" else "Operit Leaf"
         manifestPlaceholders["operitShortcuts"] = if (operitExternalRuntime) "@xml/module_shortcuts" else "@xml/shortcuts"
         manifestPlaceholders["operitAccessibilityPackage"] = "app.operit.accessibility"
         buildConfigField("String", "OPERIT_ACCESSIBILITY_PACKAGE", "\"app.operit.accessibility\"")
@@ -218,7 +218,7 @@ android {
         debug {
             if (!operitExternalRuntime) {
                 applicationIdSuffix = ".debug"
-                manifestPlaceholders["operitAppLabel"] = "Leaf Debug"
+                manifestPlaceholders["operitAppLabel"] = "Operit Leaf Debug"
                 manifestPlaceholders["operitShortcuts"] = "@xml/debug_shortcuts"
             }
         }

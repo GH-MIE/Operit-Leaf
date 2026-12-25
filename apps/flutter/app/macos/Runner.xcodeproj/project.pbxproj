@@ -515,7 +515,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ai.assistance.operit2.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leaf Debug.app/Contents/MacOS/Leaf Debug";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Operit Leaf Debug.app/Contents/MacOS/Operit Leaf Debug";
 			};
 			name = Debug;
 		};

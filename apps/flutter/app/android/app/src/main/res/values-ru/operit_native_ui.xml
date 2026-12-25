@@ -13,9 +13,9 @@
     <string name="operit_runtime_failed">Не удалось запустить локальную среду</string>
     <string name="operit_enable_accessibility_in_settings">В настройках разрешений нажмите «Предоставить доступ» для управления интерфейсом, затем установите и включите Leaf Accessibility.</string>
     <string name="operit_runtime_connecting">Подключение к ядру модуля</string>
-    <string name="operit_music_channel">Воспроизведение в Leaf</string>
-    <string name="operit_music_controls">Управление воспроизведением в Leaf</string>
-    <string name="operit_music_player">Проигрыватель Leaf</string>
+    <string name="operit_music_channel">Воспроизведение в Operit Leaf</string>
+    <string name="operit_music_controls">Управление воспроизведением в Operit Leaf</string>
+    <string name="operit_music_player">Проигрыватель Operit Leaf</string>
     <string name="operit_shizuku_denied">Внешний Shizuku отклонил запрос доступа</string>
     <string name="operit_shizuku_embedded">Встроенный Shizuku</string>
     <string name="operit_shizuku_external">Внешний Shizuku</string>
@@ -28,7 +28,7 @@
     <string name="operit_working">Обработка…</string>
     <string name="operit_operation_failed">Не удалось завершить действие</string>
     <string name="operit_restore_channel">Восстановление системной службы</string>
-    <string name="operit_restoring_service">Leaf восстанавливает встроенную системную службу</string>
+    <string name="operit_restoring_service">Operit Leaf восстанавливает встроенную системную службу</string>
     <string name="operit_restore_using_adb">Автозапуск через сопряжённый ADB, без root</string>
-    <string name="operit_waiting_to_restore">Системная служба Leaf ожидает восстановления</string>
+    <string name="operit_waiting_to_restore">Системная служба Operit Leaf ожидает восстановления</string>
 </resources>

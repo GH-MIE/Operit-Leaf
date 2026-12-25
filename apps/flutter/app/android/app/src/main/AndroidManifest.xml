@@ -108,7 +108,7 @@
         <service android:name=".PluginSdkService" android:exported="true" />
         <service
             android:name=".OperitNotificationListener"
-            android:label="Leaf notification access"
+            android:label="Operit Leaf notification access"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>

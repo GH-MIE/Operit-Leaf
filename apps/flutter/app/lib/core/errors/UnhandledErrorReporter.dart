@@ -161,7 +161,7 @@ class UnhandledErrorDialog extends StatelessWidget {
         Icons.error_outline_rounded,
         color: Theme.of(context).colorScheme.error,
       ),
-      title: const Text('Leaf encountered an error'),
+      title: const Text('Operit Leaf encountered an error'),
       content: SizedBox(
         width: 765,
         child: Column(
@@ -205,7 +205,7 @@ class StartupErrorApplication extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Leaf',
+      title: 'Operit Leaf',
       home: Scaffold(
         body: SafeArea(
           child: ValueListenableBuilder<UnhandledErrorReport?>(
@@ -220,7 +220,7 @@ class StartupErrorApplication extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Leaf could not start',
+                      'Operit Leaf could not start',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 5),

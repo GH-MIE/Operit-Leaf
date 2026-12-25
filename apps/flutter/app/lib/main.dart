@@ -22,6 +22,7 @@ import 'core/host/IncomingAttachmentService.dart';
 import 'core/host/HostInteractionProfile.dart';
 import 'core/runtime/RuntimeBootstrapManager.dart';
 import 'ui/features/packages/screens/GitHubOAuthLoginCallback.dart';
+import 'ui/prototype/LeafPrototypeHost.dart';
 import 'ui/main/OperitApp.dart';
 import 'ui/window/DetachedChatWindowApp.dart';
 import 'ui/window/DesktopWidgetWindowApp.dart';
@@ -239,7 +240,7 @@ void _runMainWindow() {
   runApp(
     FloatingWindowsHost(
       windowBuilder: (launch) => FloatingWindowApp(launch: launch),
-      child: const OperitDesignCaptureScope(child: OperitApp()),
+      child: const OperitDesignCaptureScope(child: LeafPrototypeHost()),
     ),
   );
 }

@@ -674,7 +674,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				OPERIT_INCOMING_APP_GROUP = group.app.operit.incoming;
-				OPERIT_APP_DISPLAY_NAME = Leaf;
+				OPERIT_APP_DISPLAY_NAME = "Operit Leaf";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -830,7 +830,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				OPERIT_INCOMING_APP_GROUP = group.app.operit.incoming;
-				OPERIT_APP_DISPLAY_NAME = "Leaf Debug";
+				OPERIT_APP_DISPLAY_NAME = "Operit Leaf Debug";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -883,7 +883,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				OPERIT_INCOMING_APP_GROUP = group.app.operit.incoming;
-				OPERIT_APP_DISPLAY_NAME = Leaf;
+				OPERIT_APP_DISPLAY_NAME = "Operit Leaf";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
