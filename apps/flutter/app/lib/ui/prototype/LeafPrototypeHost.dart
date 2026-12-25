@@ -41,7 +41,7 @@ class _LeafPrototypeHostState extends State<LeafPrototypeHost> {
   Widget build(BuildContext context) {
     return LeafPrototypeDrawerHost(
       drawerOpen: _drawerOpen,
-      onDrawerToggle: (open) => setState(() => _drawerOpen = open),
+      onDrawerToggle: () => setState(() => _drawerOpen = !_drawerOpen),
       onSettingsTap: () {
         setState(() {
           _drawerOpen = false;

@@ -360,23 +360,24 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
   }
 
   Widget _buildPill(String value) {
-    return Container(
-      height: 17,
-      minWidth: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      decoration: const BoxDecoration(
-        color: Color(0xFF5C5C5C),
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        value,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          height: 17 / 12,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 17),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        decoration: const BoxDecoration(
+          color: Color(0xFF5C5C5C),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          value,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            height: 17 / 12,
+          ),
         ),
       ),
     );
@@ -956,32 +957,34 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
       child: InkWell(
         borderRadius: BorderRadius.circular(LeafPrototypeTokens.cardRadius),
         onTap: () => _selectModel(name),
-        child: Container(
-          minHeight: 50,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFFF6F6F6) : Colors.transparent,
-            borderRadius: BorderRadius.circular(
-              LeafPrototypeTokens.cardRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFFF6F6F6) : Colors.transparent,
+              borderRadius: BorderRadius.circular(
+                LeafPrototypeTokens.cardRadius,
+              ),
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              const Icon(Icons.auto_awesome, size: 20, color: Colors.black),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontSize: LeafPrototypeTokens.captionSize,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.auto_awesome, size: 20, color: Colors.black),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: LeafPrototypeTokens.captionSize,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                    ),
                   ),
                 ),
-              ),
-              if (selected)
-                const Icon(Icons.check, size: 20, color: Colors.black),
-            ],
+                if (selected)
+                  const Icon(Icons.check, size: 20, color: Colors.black),
+              ],
+            ),
           ),
         ),
       ),
@@ -1095,7 +1098,7 @@ class _DialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCircle(center: center, radius: _dialRadius);
+    final rect = Rect.fromCircle(center: center, radius: size.width / 2 - 7.5);
     final track = Paint()
       ..color = const Color(0xFFE0E0E0)
       ..style = PaintingStyle.stroke
