@@ -4108,6 +4108,10 @@
   "settingsCategoryAboutTitle": "Примерно Leaf",
   "settingsCategoryAboutSubtitle": "Версия, проект и лицензия",
   "settingsCategoryAboutDescription": "Просмотр версии Leaf, ссылок на проекты и лицензий с открытым исходным кодом.",
+  "aboutAcknowledgementTitle": "Благодарности",
+  "aboutAcknowledgementDescription": "Operit Leaf создан на основе Operit2. Все основные возможности приходят из исходного проекта; благодарим AAswordman и участников за открытый исходный код.",
+  "aboutUpstreamRepository": "Исходный репозиторий",
+  "aboutAgreementSubtitle": "Пользовательское соглашение и политика конфиденциальности",
   "aboutUpdateSection": "Обновления",
   "aboutAppDescription": "Рабочая панель ИИ для терминала и рабочего стола, с разговорами, рабочими пространствами, инструментами, плагинами, MCP, удаленными подключениями и веб-доступом.",
   "aboutReadingVersion": "Чтение информации по версии...",
@@ -4123,7 +4127,7 @@
   "aboutLicenseSubtitle": "Leaf лицензируется по AGPL-3.0",
   "aboutContact": "Контакт",
   "aboutDeveloper": "Разработчик AAswordman",
-  "aboutCopyright": "© 2025-2026 Leaf. Все права защищены.",
+  "aboutCopyright": "© 2025–2026 Operit Leaf. Все права защищены.",
   "aboutReadVersionFailed": "Не могу прочитать информацию по версии: {error}",
   "@aboutReadVersionFailed": {
     "placeholders": {

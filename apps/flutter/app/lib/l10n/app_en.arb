@@ -4125,6 +4125,10 @@
   "settingsCategoryAboutTitle": "About Leaf",
   "settingsCategoryAboutSubtitle": "Version, project, and license",
   "settingsCategoryAboutDescription": "View the Leaf version, project links, and open source licenses.",
+  "aboutAcknowledgementTitle": "Acknowledgements",
+  "aboutAcknowledgementDescription": "Operit Leaf is built on Operit2. All core capabilities come from the upstream project; thanks to AAswordman and its contributors for their open-source work.",
+  "aboutUpstreamRepository": "Upstream repository",
+  "aboutAgreementSubtitle": "User agreement and privacy policy",
   "aboutUpdateSection": "Updates",
   "aboutAppDescription": "Leaf is an open-source Agent Core connecting your personal device space. The same Agent runs across phone, desktop, and terminal with continuous cross-device sync for context, tasks, and workspaces.",
   "aboutWebsite": "Official Website",
@@ -4155,7 +4159,7 @@
   "aboutLicenseSubtitle": "Leaf is licensed under AGPL-3.0",
   "aboutContact": "Contact",
   "aboutDeveloper": "Developer AAswordman",
-  "aboutCopyright": "© 2025–2026 Leaf. All rights reserved.",
+  "aboutCopyright": "© 2025–2026 Operit Leaf. All rights reserved.",
   "aboutReadVersionFailed": "Could not read version information: {error}",
   "@aboutReadVersionFailed": {
     "placeholders": {

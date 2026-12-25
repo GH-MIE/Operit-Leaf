@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'ui/prototype/LeafPrototypeChat.dart';
-import 'ui/prototype/LeafPrototypeDrawer.dart';
-import 'ui/prototype/LeafPrototypeSettings.dart';
-import 'ui/prototype/LeafPrototypeWorkspace.dart';
+import 'LeafPrototypeChat.dart';
+import 'LeafPrototypeDrawer.dart';
+import 'LeafPrototypeSettings.dart';
+import 'LeafPrototypeWorkspace.dart';
 
 /// 等比复刻 HTML 原型的独立移动壳。
 class LeafPrototypeHost extends StatefulWidget {
