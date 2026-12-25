@@ -221,9 +221,11 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log="build-attempt-$attempt.log"
-            if python tools/build_scripts/build_flutter_android.py --build-name "$name" --build-number "$number" --enforce-lockfile --skip-signing 2>&1 | tee "$log"; then
+            if python tools/build_scripts/build_flutter_android.py --build-name "$name" --build-number "$number" --enforce-lockfile --skip-signing > "$log" 2>&1; then
+              tail -n 200 "$log"
               exit 0
             fi
+            tail -n 200 "$log"
             if [ "$attempt" = 3 ] || ! grep -qE 'status code 429|Could not GET|Could not resolve' "$log"; then
               exit 1
             fi
