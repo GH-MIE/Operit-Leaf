@@ -2,6 +2,7 @@ import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
 
+import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeDrawer extends StatelessWidget {
@@ -10,13 +11,19 @@ class LeafPrototypeDrawer extends StatelessWidget {
     required this.conversations,
     required this.selected,
     required this.onSessionTap,
+    required this.onNewChat,
+    required this.onRenameChat,
+    required this.onDeleteChat,
     required this.onPluginsTap,
     required this.onSettingsTap,
   });
 
-  final List<String> conversations;
+  final List<core_proxy.ChatHistoryListItem> conversations;
   final String? selected;
   final ValueChanged<String> onSessionTap;
+  final VoidCallback onNewChat;
+  final ValueChanged<core_proxy.ChatHistoryListItem> onRenameChat;
+  final ValueChanged<core_proxy.ChatHistoryListItem> onDeleteChat;
   final VoidCallback onPluginsTap;
   final VoidCallback onSettingsTap;
 
@@ -56,7 +63,7 @@ class LeafPrototypeDrawer extends StatelessWidget {
               spacing: 5,
               children: [
                 _group(bounds.maxWidth),
-                for (final title in conversations) _session(title),
+                for (final item in conversations) _session(item),
               ],
             ),
             Row(
@@ -83,32 +90,48 @@ class LeafPrototypeDrawer extends StatelessWidget {
           const Expanded(
             child: Text('其他', style: TextStyle(color: color)),
           ),
-          for (final icon in const ['more', 'chevron'])
-            LeafTap(
-              scale: true,
-              child: Container(
-                constraints: BoxConstraints(
-                  minWidth: min(50.0, width / 4),
-                  minHeight: 50,
-                ),
-                alignment: Alignment.center,
-                child: leafIcon(icon, size: 15, color: color),
+          LeafTap(
+            label: '新建会话',
+            scale: true,
+            onTap: onNewChat,
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: min(LeafPrototypeTokens.tap, width / 4),
+                minHeight: LeafPrototypeTokens.tap,
               ),
+              alignment: Alignment.center,
+              child: leafIcon('plus', size: 15, color: color),
             ),
+          ),
+          LeafTap(
+            label: '收起分组',
+            scale: true,
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: min(LeafPrototypeTokens.tap, width / 4),
+                minHeight: LeafPrototypeTokens.tap,
+              ),
+              alignment: Alignment.center,
+              child: leafIcon('chevron', size: 15, color: color),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _session(String title) {
-    final active = title == selected;
+  Widget _session(core_proxy.ChatHistoryListItem item) {
+    final active = item.id == selected;
+    final title = item.title.trim().isEmpty ? '新会话' : item.title;
     return LeafTap(
-      onTap: () => onSessionTap(title),
+      key: ValueKey('leaf-conversation-${item.id}'),
       selected: active,
+      onTap: () => onSessionTap(item.id),
+      onLongPress: () => onRenameChat(item),
       background: active ? LeafPrototypeTokens.on : Colors.transparent,
       hover: active ? LeafPrototypeTokens.on : LeafPrototypeTokens.s1,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
+        constraints: const BoxConstraints(minHeight: LeafPrototypeTokens.tap),
         padding: const EdgeInsets.symmetric(horizontal: 5),
         child: Row(
           spacing: 5,
@@ -122,8 +145,9 @@ class LeafPrototypeDrawer extends StatelessWidget {
               ),
             ),
             LeafTap(
-              onTap: () => onSessionTap(title),
+              label: '会话菜单',
               scale: true,
+              onTap: () => onDeleteChat(item),
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: leafIcon(
@@ -144,8 +168,8 @@ class LeafPrototypeDrawer extends StatelessWidget {
       child: LeafTap(
         onTap: onTap,
         radius: LeafPrototypeTokens.rl,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: LeafPrototypeTokens.tap),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 5,

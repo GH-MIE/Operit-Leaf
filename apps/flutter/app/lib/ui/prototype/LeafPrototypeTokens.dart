@@ -15,6 +15,18 @@ abstract final class LeafPrototypeTokens {
   static const s3 = Color(0xFFE0E0E0);
   static const hover = Color(0x14000000);
   static const press = Color(0x1F000000);
+  static const error = Color(0xFFB3261E);
+  static const systemPrompt = Color(0xFF6750A4);
+  static const toolResult = Color(0xFFF57C00);
+  static const conversation = Color(0xFF3949AB);
+  static const tool = Color(0xFF1A73E8);
+  static const file = Color(0xFF188038);
+  static const terminalPrompt = Color(0xFF777777);
+  static const terminalTabIdle = Color(0xFF9E9E9E);
+  static const terminalTabHover = Color(0xFF1A1A1A);
+  static const terminalTabOn = Color(0xFF262626);
+  static const folderGlyph = Color(0xFFE0A44B);
+  static const fileGlyph = Color(0xFFE04B2B);
   static const shadow = [
     BoxShadow(color: Color(0x1A000000), offset: Offset(0, 4), blurRadius: 8),
     BoxShadow(color: Color(0x29000000), offset: Offset(0, 8), blurRadius: 24),
@@ -29,6 +41,8 @@ abstract final class LeafPrototypeTokens {
   static const title = 20.0;
   static const body = 15.0;
   static const meta = 12.0;
+  static const tap = 50.0;
+  static const tapSmall = 35.0;
   static const drawerWidthMax = 335.0;
   static const drawerWidthVwRatio = 0.88;
   static const drawerPadding = 15.0;
@@ -36,6 +50,8 @@ abstract final class LeafPrototypeTokens {
   static const cardRadius = rl;
   static const badgeSize = 45.0;
   static const cardHeight = 70.0;
+  static const pad = 15.0;
+  static const composerBottom = 125.0;
   static const text = TextStyle(
     color: on,
     fontWeight: FontWeight.w400,
@@ -168,11 +184,13 @@ class LeafReveal extends StatelessWidget {
     required this.visible,
     required this.child,
     this.page = false,
+    this.offset = 5,
   });
 
   final bool visible;
   final Widget child;
   final bool page;
+  final double offset;
 
   @override
   Widget build(BuildContext context) {

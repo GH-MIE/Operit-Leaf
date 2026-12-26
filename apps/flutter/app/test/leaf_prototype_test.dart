@@ -9,8 +9,11 @@ import 'package:operit2/core/logging/ClientLogger.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import 'package:operit2/ui/features/chat/viewmodel/ChatViewModel.dart';
+import 'package:operit2/ui/features/settings/models/SettingsModels.dart';
+import 'package:operit2/ui/prototype/LeafPrototypeChat.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeDrawer.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeHost.dart';
+import 'package:operit2/ui/prototype/LeafPrototypeSettings.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeTokens.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeWorkspace.dart';
 
@@ -24,10 +27,12 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   final calls = <CoreCallRequest>[];
   final messages = StreamController<List<Object?>>.broadcast();
   final states = StreamController<Map<String, Object?>>.broadcast();
+  final histories = StreamController<List<Object?>>.broadcast();
   final sent = <String>[];
   List<Object?> _snapshot = const [];
 
   static const chatId = 'chat-1';
+  static const otherChatId = 'chat-2';
   static final _state = <String, Object?>{
     'currentChatId': chatId,
     'currentChatTitle': '真实会话',
@@ -42,6 +47,34 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     'isPendingQueueExpanded': false,
     'toolPermissionRequests': [],
   };
+  static final _histories = <Object?>[
+    {
+      'id': chatId,
+      'title': '真实会话',
+      'group': null,
+      'parentChatId': null,
+      'updatedAt': '',
+      'displayOrder': 0,
+      'messageCount': 0,
+      'workspaceId': null,
+      'workspaceName': null,
+      'locked': false,
+      'pinned': false,
+    },
+    {
+      'id': otherChatId,
+      'title': '另一会话',
+      'group': null,
+      'parentChatId': null,
+      'updatedAt': '',
+      'displayOrder': 1,
+      'messageCount': 0,
+      'workspaceId': null,
+      'workspaceName': null,
+      'locked': false,
+      'pinned': false,
+    },
+  ];
 
   Stream<CoreEvent> _flow<T>(
     CoreWatchRequest request,
@@ -63,6 +96,11 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       'currentChatIdFlow' => Stream.value(_event(request, chatId)),
       'chatMessagesFlow' => _flow(request, _snapshot, messages.stream),
       'chatStateFlow' => _flow(request, _state, states.stream),
+      'chatHistoryListItemsFlow' => _flow(
+        request,
+        _histories,
+        histories.stream,
+      ),
       _ => throw StateError('Unexpected watch ${request.propertyName}'),
     };
   }
@@ -96,13 +134,19 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       case 'chatInputMenuSummary':
         return encodeCoreLink({
           'Ok': {
-            'currentWindowSize': 0,
-            'maxContextTokens': 0,
-            'inputTokenCount': 0,
-            'outputTokenCount': 0,
-            'cacheHitRate': null,
-            'cachedInputTokenCount': null,
-            'breakdown': null,
+            'currentWindowSize': 31600,
+            'maxContextTokens': 512000,
+            'inputTokenCount': 576000,
+            'outputTokenCount': 8500,
+            'cacheHitRate': 0.927,
+            'cachedInputTokenCount': 534000,
+            'breakdown': {
+              'systemPromptTokens': 1800,
+              'toolResultTokens': 21600,
+              'conversationTokens': 263,
+              'toolTokens': 8700,
+              'fileTokens': 455,
+            },
             'summaryThresholdRatio': null,
           },
         });
@@ -118,6 +162,35 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         return encodeCoreLink({'Ok': <Object?>[]});
       case 'attachments':
         return encodeCoreLink({'Ok': <Object?>[]});
+      case 'switchChat':
+        return encodeCoreLink({'Ok': null});
+      case 'createNewChat':
+        return encodeCoreLink({'Ok': otherChatId});
+      case 'updateChatTitle':
+        return encodeCoreLink({'Ok': null});
+      case 'deleteChatHistory':
+        return encodeCoreLink({'Ok': true});
+      case 'listWorkspaceFiles':
+        return encodeCoreLink({
+          'Ok': [
+            {
+              'name': '.operit',
+              'path': '.operit',
+              'relativePath': '.operit',
+              'isDirectory': true,
+              'size': 0,
+              'lastModified': '',
+            },
+            {
+              'name': 'notes.md',
+              'path': 'notes.md',
+              'relativePath': 'notes.md',
+              'isDirectory': false,
+              'size': 34200,
+              'lastModified': '',
+            },
+          ],
+        });
       case 'splitMarkdownContent':
         final content = (request.args as Map)['content'] as String;
         final events = semanticMarkdownEvents('同');
@@ -149,6 +222,15 @@ class _ChatContractBridge extends OperitRuntimeBridge {
           core_proxy.MessagePart(
             partId: 'part-1',
             sequence: 0,
+            kind: core_proxy.MessagePartKind.thinking,
+            content: '先想一步',
+            toolCallId: null,
+            toolName: null,
+            attributes: const {},
+          ),
+          core_proxy.MessagePart(
+            partId: 'part-2',
+            sequence: 1,
             kind: core_proxy.MessagePartKind.markdown,
             content: text,
             toolCallId: null,
@@ -162,13 +244,13 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         selectedVariantIndex: 0,
         variantCount: 1,
         provider: '',
-        modelName: '',
+        modelName: 'Leaf Model',
         inputTokens: 0,
         outputTokens: 0,
         cachedInputTokens: 0,
         sentAt: 0,
-        outputDurationMs: 0,
-        waitDurationMs: 0,
+        outputDurationMs: 815000,
+        waitDurationMs: 3500,
         completedAt: 1,
         displayMode: core_proxy.ChatMessageDisplayMode.normal,
         isFavorite: false,
@@ -183,6 +265,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   Future<void> dispose() async {
     await messages.close();
     await states.close();
+    await histories.close();
   }
 }
 
@@ -215,7 +298,9 @@ void main() {
     expect(find.text('model-1'), findsOneWidget);
     await tester.tap(_control('生成参数'));
     await tester.pumpAndSettle();
-    expect(find.text('缓存命中'), findsOneWidget);
+    expect(find.text('上下文窗口'), findsOneWidget);
+    expect(find.text('31.6k / 512k'), findsOneWidget);
+    expect(find.textContaining('系统提示词 1.8k'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(_control('生成参数'));
     await tester.pumpAndSettle();
@@ -232,6 +317,9 @@ void main() {
     bridge.publishMessage(text: '来自 Core 的真实回复');
     await tester.pumpAndSettle();
     expect(find.text('来自 Core 的真实回复'), findsOneWidget);
+    expect(find.text('Leaf Model'), findsOneWidget);
+    expect(find.text('3.5s+13m35s'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
     bridge.publishState();
     await tester.pumpAndSettle();
     expect(find.text('来自 Core 的真实回复'), findsOneWidget);
@@ -239,14 +327,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('drawer, workspace and settings preserve the prototype layout', (
+  testWidgets('drawer lists Core conversations and switches chats', (
     tester,
   ) async {
     final bridge = _ChatContractBridge();
     addTearDown(bridge.dispose);
     await _start(tester, ChatViewModel(bridge: bridge));
     final drawer = find.byType(LeafPrototypeDrawer);
-    final workspace = find.byType(LeafPrototypeWorkspace);
     final gesture = await tester.startGesture(const Offset(35, 185));
     await gesture.moveBy(const Offset(85, 0));
     await tester.pump();
@@ -256,13 +343,50 @@ void main() {
     );
     await gesture.up();
     await tester.pumpAndSettle();
+    expect(find.text('另一会话'), findsOneWidget);
+    await tester.tap(find.text('另一会话'));
+    await tester.pumpAndSettle();
+    expect(
+      bridge.calls.any((call) => call.methodName == 'switchChat'),
+      isTrue,
+    );
+    expect(drawer, findsNothing);
+  });
+
+  testWidgets('settings cards open the matching real panel', (tester) async {
+    final bridge = _ChatContractBridge();
+    addTearDown(bridge.dispose);
+    await _start(tester, ChatViewModel(bridge: bridge));
+    await _swipe(tester, 125);
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    expect(find.text('全局设置'), findsOneWidget);
+    expect(find.byType(LeafPrototypeSettings), findsOneWidget);
+    await tester.tap(find.text('关于软件'));
+    await tester.pumpAndSettle();
+    expect(find.text('AAswordman'), findsWidgets);
     await tester.tap(_control('返回'));
     await tester.pumpAndSettle();
+    expect(find.text('外观交互'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('workspace lists Core files and creates a folder', (
+    tester,
+  ) async {
+    final bridge = _ChatContractBridge();
+    addTearDown(bridge.dispose);
+    await _start(tester, ChatViewModel(bridge: bridge));
+    final workspace = find.byType(LeafPrototypeWorkspace);
     await _swipe(tester, -125);
     expect(workspace, findsOneWidget);
+    expect(find.text('.operit'), findsOneWidget);
+    expect(find.text('notes.md'), findsOneWidget);
+    await tester.tap(_control('新建文件夹'));
+    await tester.pumpAndSettle();
+    expect(
+      bridge.calls.any((call) => call.methodName == 'mutateWorkspaceFile'),
+      isTrue,
+    );
     await tester.tap(find.text('终端'));
     await tester.pumpAndSettle();
     await _swipe(tester, 155);
