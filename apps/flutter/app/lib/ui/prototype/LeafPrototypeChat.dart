@@ -1027,10 +1027,13 @@ class _Usage extends StatelessWidget {
   }
 
   static String _count(int value) {
-    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
-    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}k';
+    if (value >= 1000000) return _trim((value / 1000000).toStringAsFixed(1)) + 'M';
+    if (value >= 1000) return _trim((value / 1000).toStringAsFixed(1)) + 'k';
     return '$value';
   }
+
+  static String _trim(String text) =>
+      text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
 }
 
 class _Dial extends CustomPainter {

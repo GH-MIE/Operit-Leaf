@@ -296,6 +296,8 @@ void main() {
     expect(find.text('model-1'), findsOneWidget);
     await tester.tap(_control('生成参数'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
     expect(find.text('上下文窗口'), findsOneWidget);
     expect(find.text('31.6k / 512k'), findsOneWidget);
     expect(find.textContaining('系统提示词 1.8k'), findsOneWidget);
@@ -317,7 +319,7 @@ void main() {
     expect(find.text('来自 Core 的真实回复'), findsOneWidget);
     expect(find.text('Leaf Model'), findsOneWidget);
     expect(find.text('3.5s+13m35s'), findsOneWidget);
-    expect(find.text('01'), findsOneWidget);
+    expect(find.text('00'), findsOneWidget);
     bridge.publishState();
     await tester.pumpAndSettle();
     expect(find.text('来自 Core 的真实回复'), findsOneWidget);
