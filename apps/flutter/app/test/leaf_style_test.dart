@@ -25,7 +25,7 @@ final conversation = core.ChatHistoryListItem(
 );
 
 void main() {
-  test('sample palette, geometry and motion remain exact', () {
+  test('palette and motion', () {
     final palette = [
       LeafStyle.surface,
       LeafStyle.on,
@@ -53,7 +53,7 @@ void main() {
     );
   });
 
-  testWidgets('header keeps sample title and back behavior', (tester) async {
+  testWidgets('header and back', (tester) async {
     var backs = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -74,7 +74,7 @@ void main() {
     expect(control('返回'), findsNothing);
   });
 
-  testWidgets('all seven settings retain independent routes', (tester) async {
+  testWidgets('seven settings', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(395, 1245);
     addTearDown(tester.view.resetPhysicalSize);
@@ -94,9 +94,7 @@ void main() {
     expect(selected, [for (final (_, label) in LeafSettings.groups) label]);
   });
 
-  testWidgets('drawer retains safe menus, group folding and pinned footer', (
-    tester,
-  ) async {
+  testWidgets('drawer menus and groups', (tester) async {
     var created = 0, plugins = 0, settings = 0;
     final renamed = <String>[], deleted = <String>[], switched = <String>[];
     await tester.pumpWidget(
@@ -141,9 +139,7 @@ void main() {
     expect(find.text('限流测试'), findsOneWidget);
   });
 
-  testWidgets('Agent tables do not require the legacy theme scope', (
-    tester,
-  ) async {
+  testWidgets('standalone Agent table', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -160,7 +156,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('drawer stays responsive rather than fixed width', () {
+  test('adaptive drawer', () {
     expect(LeafDrawer.widthFor(300), closeTo(264, 0.01));
     expect(LeafDrawer.widthFor(380), closeTo(334.4, 0.01));
     expect(LeafDrawer.widthFor(500), 335);

@@ -40,7 +40,6 @@ abstract final class LeafStyle {
   static const rx = 25.0;
   static const rf = 995.0;
   static const body = 15.0;
-  static const drawerWidthMax = 335.0;
   static const scrimOpacity = 0.32;
   static const failure = TextStyle(color: error);
   static const bold = TextStyle(fontWeight: FontWeight.w700);
@@ -405,13 +404,11 @@ Widget leafAction(String label, VoidCallback? action, {bool filled = false}) =>
 
 Widget leafRow(
   List<Widget> children, {
-  Key? key,
   double spacing = 5,
   MainAxisAlignment mainAxisAlignment = MainAxisAlignment.start,
   CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
   MainAxisSize mainAxisSize = MainAxisSize.max,
 }) => Row(
-  key: key,
   spacing: spacing,
   mainAxisAlignment: mainAxisAlignment,
   crossAxisAlignment: crossAxisAlignment,
@@ -423,13 +420,11 @@ Widget leafColumn(
   List<Widget> children, {
   Key? key,
   double spacing = 5,
-  MainAxisAlignment mainAxisAlignment = MainAxisAlignment.start,
   CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
   MainAxisSize mainAxisSize = MainAxisSize.max,
 }) => Column(
   key: key,
   spacing: spacing,
-  mainAxisAlignment: mainAxisAlignment,
   crossAxisAlignment: crossAxisAlignment,
   mainAxisSize: mainAxisSize,
   children: children,
@@ -459,14 +454,6 @@ Widget leafBox(
 
 Widget leafStack(
   List<Widget> children, {
-  Key? key,
   StackFit fit = StackFit.expand,
   AlignmentGeometry alignment = AlignmentDirectional.topStart,
-  Clip clipBehavior = Clip.hardEdge,
-}) => Stack(
-  key: key,
-  fit: fit,
-  alignment: alignment,
-  clipBehavior: clipBehavior,
-  children: children,
-);
+}) => Stack(fit: fit, alignment: alignment, children: children);

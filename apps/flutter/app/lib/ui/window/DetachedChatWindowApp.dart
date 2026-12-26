@@ -1,5 +1,3 @@
-// ignore_for_file: file_names
-
 import 'package:flutter/material.dart';
 
 import '../../core/bridge/ProxyCoreRuntimeBridge.dart';
@@ -19,11 +17,10 @@ class DetachedChatWindowApp extends StatefulWidget {
 }
 
 class _DetachedChatWindowAppState extends State<DetachedChatWindowApp> {
-  late final GeneratedChatRuntimeHolderMainCoreProxy _chatCore =
-      const GeneratedCoreProxyClients(
-        ProxyCoreRuntimeBridge(),
-      ).chatRuntimeHolderMainForSlot(widget.arguments.slotId);
-  late final ChatViewModel _chatViewModel = ChatViewModel(chat: _chatCore);
+  late final _chatCore = const GeneratedCoreProxyClients(
+    ProxyCoreRuntimeBridge(),
+  ).chatRuntimeHolderMainForSlot(widget.arguments.slotId);
+  late final _chatViewModel = ChatViewModel(chat: _chatCore);
   bool _ready = false;
   Object? _error;
 
@@ -31,11 +28,6 @@ class _DetachedChatWindowAppState extends State<DetachedChatWindowApp> {
   void initState() {
     super.initState();
     _bindChat();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   Future<void> _bindChat() async {

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/cache/restore@v4
         id: environment-cache
         with:
-          path: |
+          path: &environment-paths |
             /home/runner/.cache/leaf-agent-flutter
             ~/.pub-cache
             ~/.cargo/registry
@@ -85,10 +85,5 @@ jobs:
       - uses: actions/cache/save@v4
         if: always() && steps.environment-cache.outputs.cache-hit != 'true'
         with:
-          path: |
-            /home/runner/.cache/leaf-agent-flutter
-            ~/.pub-cache
-            ~/.cargo/registry
-            ~/.cargo/git
-            tools/leaf_agent_codegen/target
+          path: *environment-paths
           key: ${{ steps.environment-cache.outputs.cache-primary-key }}

@@ -97,6 +97,7 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
                         if (confirmed != true || !mounted) return;
                       }
                       try {
+                        _checkIdentity();
                         await _catalog.setEnabled(entry, enabled);
                       } catch (value) {
                         if (mounted) setState(() => _error = value.toString());

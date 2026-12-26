@@ -82,6 +82,8 @@ Map<String, Object?> _providerFixture() => {
   'models': [_modelFixture('model-1')],
 };
 
+Object _ok(Object? value) => encodeCoreLink({'Ok': value});
+
 class _ChatContractBridge extends OperitRuntimeBridge {
   _ChatContractBridge({String? currentId = chatId})
     : _currentId = currentId,
@@ -193,50 +195,44 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         if (sendFailure != null) throw sendFailure!;
         sent.add((request.args as Map)['messageText'] as String);
         publishMessage();
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'dispatchChatInputSubmitRequested':
         if (hookGate != null) await hookGate!.future;
-        return encodeCoreLink({
-          'Ok': {
-            'action': submitAction,
-            'text': replacement,
-            'message': null,
-            'clearInput': false,
-            'timedOut': false,
-          },
+        return _ok({
+          'action': submitAction,
+          'text': replacement,
+          'message': null,
+          'clearInput': false,
+          'timedOut': false,
         });
       case 'chatInputMenuSummary':
-        return encodeCoreLink({
-          'Ok': {
-            'currentWindowSize': 31600,
-            'maxContextTokens': 512000,
-            'inputTokenCount': 576000,
-            'outputTokenCount': 8500,
-            'cacheHitRate': 0.927,
-            'cachedInputTokenCount': 534000,
-            'breakdown': {
-              'systemPromptTokens': 1800,
-              'toolResultTokens': 21600,
-              'conversationTokens': 263,
-              'toolTokens': 8700,
-              'fileTokens': 455,
-            },
-            'summaryThresholdRatio': null,
+        return _ok({
+          'currentWindowSize': 31600,
+          'maxContextTokens': 512000,
+          'inputTokenCount': 576000,
+          'outputTokenCount': 8500,
+          'cacheHitRate': 0.927,
+          'cachedInputTokenCount': 534000,
+          'breakdown': {
+            'systemPromptTokens': 1800,
+            'toolResultTokens': 21600,
+            'conversationTokens': 263,
+            'toolTokens': 8700,
+            'fileTokens': 455,
           },
+          'summaryThresholdRatio': null,
         });
       case 'chatModelBinding':
       case 'getModelBindingForFunction':
-        return encodeCoreLink({
-          'Ok': {
-            'providerId': 'provider-1',
-            'modelId': boundModel,
-            'followsChat': false,
-          },
+        return _ok({
+          'providerId': 'provider-1',
+          'modelId': boundModel,
+          'followsChat': false,
         });
       case 'getProviderProfiles':
-        return encodeCoreLink({'Ok': profiles});
+        return _ok(profiles);
       case 'getProviderProfile':
-        return encodeCoreLink({'Ok': profiles.first});
+        return _ok(profiles.first);
       case 'updateProviderProfile':
       case 'createProviderProfile':
         final raw = (request.args as Map)['provider'];
@@ -245,14 +241,14 @@ class _ChatContractBridge extends OperitRuntimeBridge {
             : Map<String, Object?>.from(raw as Map);
         profile['id'] = 'provider-1';
         profiles[0] = profile;
-        return encodeCoreLink({'Ok': profile});
+        return _ok(profile);
       case 'getModelProfile':
         final id = (request.args as Map)['modelId'];
-        return encodeCoreLink({
-          'Ok': (profiles[0]['models'] as List).firstWhere(
+        return _ok(
+          (profiles[0]['models'] as List).firstWhere(
             (model) => (model as Map)['id'] == id,
           ),
-        });
+        );
       case 'updateModelProfile':
         final raw = (request.args as Map)['model'];
         final model = raw is core_proxy.ModelProfile
@@ -262,121 +258,115 @@ class _ChatContractBridge extends OperitRuntimeBridge {
           for (final existing in profiles[0]['models'] as List)
             (existing as Map)['id'] == model['id'] ? model : existing,
         ];
-        return encodeCoreLink({'Ok': model});
+        return _ok(model);
       case 'createProviderModel':
         final id = (request.args as Map)['modelId'] as String;
         profiles[0]['models'] = [
           ...profiles[0]['models'] as List,
           _modelFixture(id),
         ];
-        return encodeCoreLink({'Ok': id});
+        return _ok(id);
       case 'setModelForFunction':
         boundModel = (request.args as Map)['modelId'] as String;
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'dispatchChatInputChanged':
       case 'setChatModelBinding':
       case 'mutateWorkspaceFile':
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'cancelMessage':
         if (cancelGate != null) await cancelGate!.future;
         publishState(loading: false, requests: []);
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'respondChatToolPermission':
         publishState(loading: false, requests: []);
         if ((request.args as Map)['result'] != 'deny')
           publishMessage(text: 'Core 工具结果');
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'saveEnableTools':
         enableTools = (request.args as Map)['isEnabled'] as bool;
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'getAiPermissionMode':
-        return encodeCoreLink({'Ok': permissionMode});
+        return _ok(permissionMode);
       case 'saveAiPermissionMode':
         permissionMode = (request.args as Map)['mode'] as String;
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'runtimeHostDescriptor':
-        return encodeCoreLink({
-          'Ok': {
-            'id': 'fixture',
-            'displayName': '契约主机',
-            'platform': 'Macos',
-            'privilege': 'Normal',
-            'isolation': 'None',
-            'pathStyleDescriptionEn': '',
-            'pathStyleDescriptionCn': '',
-            'examplePaths': [],
-            'usesEnvironmentParameter': false,
-            'environmentParameterDescriptionEn': '',
-            'environmentParameterDescriptionCn': '',
-            'capabilities': [],
-            'structuredCapabilities': [],
-            'workspaceRoots': [],
-            'onboardingRequirements': [],
-            for (final field in [
-              'fileSystemHost',
-              'webVisitHost',
-              'systemOperationHost',
-              'audioPlaybackHost',
-              'ttsSynthesisHost',
-              'ttsPlaybackHost',
-              'systemTtsPlaybackHost',
-              'managedRuntimeHost',
-              'runtimeStorageHost',
-              'runtimeSqliteHost',
-              'browserAutomationHost',
-              'composeDslWebViewHost',
-              'terminalHost',
-              'hostRuntimeEventHost',
-            ])
-              field: true,
-          },
+        return _ok({
+          'id': 'fixture',
+          'displayName': '契约主机',
+          'platform': 'Macos',
+          'privilege': 'Normal',
+          'isolation': 'None',
+          'pathStyleDescriptionEn': '',
+          'pathStyleDescriptionCn': '',
+          'examplePaths': [],
+          'usesEnvironmentParameter': false,
+          'environmentParameterDescriptionEn': '',
+          'environmentParameterDescriptionCn': '',
+          'capabilities': [],
+          'structuredCapabilities': [],
+          'workspaceRoots': [],
+          'onboardingRequirements': [],
+          for (final field in [
+            'fileSystemHost',
+            'webVisitHost',
+            'systemOperationHost',
+            'audioPlaybackHost',
+            'ttsSynthesisHost',
+            'ttsPlaybackHost',
+            'systemTtsPlaybackHost',
+            'managedRuntimeHost',
+            'runtimeStorageHost',
+            'runtimeSqliteHost',
+            'browserAutomationHost',
+            'composeDslWebViewHost',
+            'terminalHost',
+            'hostRuntimeEventHost',
+          ])
+            field: true,
         });
       case 'listTerminalSessions':
-        return encodeCoreLink({'Ok': <Object?>[]});
+        return _ok(<Object?>[]);
       case 'attachments':
-        return encodeCoreLink({'Ok': <Object?>[]});
+        return _ok(<Object?>[]);
       case 'switchChat':
         select((request.args as Map)['chatId'] as String);
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'createNewChat':
         if (createGate != null) await createGate!.future;
         select(otherChatId);
-        return encodeCoreLink({'Ok': otherChatId});
+        return _ok(otherChatId);
       case 'updateChatTitle':
-        return encodeCoreLink({'Ok': null});
+        return _ok(null);
       case 'deleteChatHistory':
-        return encodeCoreLink({'Ok': true});
+        return _ok(true);
       case 'listWorkspaceFiles':
         if (listGate != null) await listGate!.future;
-        return encodeCoreLink({
-          'Ok': [
-            {
-              'name': '.operit',
-              'path': '.operit',
-              'relativePath': '.operit',
-              'isDirectory': true,
-              'size': 0,
-              'lastModified': '',
-            },
-            {
-              'name': 'notes.md',
-              'path': 'notes.md',
-              'relativePath': 'notes.md',
-              'isDirectory': false,
-              'size': 34200,
-              'lastModified': '',
-            },
-          ],
-        });
+        return _ok([
+          {
+            'name': '.operit',
+            'path': '.operit',
+            'relativePath': '.operit',
+            'isDirectory': true,
+            'size': 0,
+            'lastModified': '',
+          },
+          {
+            'name': 'notes.md',
+            'path': 'notes.md',
+            'relativePath': 'notes.md',
+            'isDirectory': false,
+            'size': 34200,
+            'lastModified': '',
+          },
+        ]);
       case 'splitMarkdownContent':
         final content = (request.args as Map)['content'] as String;
         final events = semanticMarkdownEvents('同');
-        return encodeCoreLink({
-          'Ok': [
-            for (final event in events)
-              {...event.toJson(), if (event.value != null) 'value': content},
-          ],
-        });
+        return _ok([
+          for (final event in events)
+            {...event.toJson(), if (event.value != null) 'value': content},
+        ]);
       default:
         throw StateError('Unexpected call ${request.methodName}');
     }

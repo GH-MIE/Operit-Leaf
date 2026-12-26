@@ -1,5 +1,3 @@
-// ignore_for_file: file_names
-
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -26,7 +24,6 @@ const double tableGridWidth = 0.5;
 const double tableLineHeight = markdownLineHeight;
 
 class EnhancedTableBlock extends StatefulWidget {
-  /// Renders a selectable table with fixed copy and horizontal scroll controls.
   const EnhancedTableBlock({
     super.key,
     required this.tableText,
@@ -38,7 +35,6 @@ class EnhancedTableBlock extends StatefulWidget {
   final Color textColor;
   final MarkdownContentSplitter splitMarkdownContent;
 
-  /// Keeps the horizontal scroll position while streaming updates the table.
   @override
   State<EnhancedTableBlock> createState() => _EnhancedTableBlockState();
 }
@@ -52,7 +48,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
   Timer? _copiedResetTimer;
   bool _copied = false;
 
-  /// Clears copy feedback when the source changes during streaming.
   @override
   void didUpdateWidget(covariant EnhancedTableBlock oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -69,7 +64,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
     }
   }
 
-  /// Releases scrolling and feedback resources when the table leaves the tree.
   @override
   void dispose() {
     _copiedResetTimer?.cancel();
@@ -77,7 +71,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
     super.dispose();
   }
 
-  /// Copies the complete source, retaining table rows and Markdown formatting.
   Future<void> _copyTable() async {
     final source = widget.tableText;
     await Clipboard.setData(ClipboardData(text: source));
@@ -89,7 +82,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
     });
   }
 
-  /// Keeps controls outside the scrolling, selectable cell content.
   @override
   Widget build(BuildContext context) {
     final rows = _parsed.rows;
@@ -137,7 +129,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
     const copyButtonSize = 24.0;
     const copyButtonInset = 4.0;
 
-    /// Shares immutable cell configurations while each element owns its gestures.
     Widget cell(int row, int column) {
       final text = column < rows[row].length ? rows[row][column] : '';
       final align = column < alignments.length
@@ -189,7 +180,6 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
                     padding: EdgeInsets.fromLTRB(
                       tableCellHorizontalPadding,
                       tableCellVerticalPadding,
-                      // Clear the pinned button when the last header is visible.
                       rowIndex == 0 && columnIndex == maxColumns - 1
                           ? copyButtonSize + copyButtonInset * 2
                           : tableCellHorizontalPadding,
@@ -309,11 +299,9 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
   }
 }
 
-/// Keeps prose compact while allowing indivisible formulas to fit their column.
 class _MarkdownTableColumnWidth extends IntrinsicColumnWidth {
   const _MarkdownTableColumnWidth();
 
-  /// Reserves the minimum content width even beyond the preferred text width.
   @override
   double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
     return math
@@ -394,7 +382,6 @@ class _MarkdownTableCellTextState extends State<_MarkdownTableCellText> {
     super.dispose();
   }
 
-  /// Keeps asynchronous snapshots scoped to the cell source they describe.
   @override
   Widget build(BuildContext context) => FutureBuilder<List<MarkdownNodeStable>>(
     key: ValueKey(widget.text),
@@ -412,8 +399,6 @@ class _MarkdownTableCellTextState extends State<_MarkdownTableCellText> {
                   textColor: widget.textColor,
                   baseStyle: widget.style,
                   gestures: _gestures,
-                  // Table formulas align to the line center and need no dry
-                  // alphabetic baseline during intrinsic column measurement.
                   inlineMathAlignment: PlaceholderAlignment.middle,
                 ),
           textAlign: widget.textAlign,

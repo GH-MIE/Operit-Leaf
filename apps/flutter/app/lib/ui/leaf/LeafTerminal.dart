@@ -132,6 +132,7 @@ class _TerminalState extends State<LeafTerminal> {
       ),
     TerminalView(
       _terminal,
+      theme: TerminalThemes.whiteOnBlack,
       focusNode: _focus,
       autofocus: false,
       padding: const EdgeInsets.all(15),
