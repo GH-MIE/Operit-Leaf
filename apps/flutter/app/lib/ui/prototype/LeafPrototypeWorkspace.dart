@@ -127,6 +127,14 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
             ],
           ),
         ),
+        if (widget.error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 5, 15, 0),
+            child: Text(
+              widget.error!,
+              style: const TextStyle(color: LeafPrototypeTokens.error),
+            ),
+          ),
         if (!widget.workspaceBound)
           Expanded(
             child: Center(

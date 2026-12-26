@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../features/settings/components/SettingsDetailView.dart';
-import '../../features/settings/models/SettingsModels.dart';
+import '../features/settings/components/SettingsDetailView.dart';
+import '../features/settings/models/SettingsModels.dart';
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeSettings extends StatelessWidget {
@@ -39,8 +39,8 @@ class LeafPrototypeSettings extends StatelessWidget {
             visible: detail == null,
             child: Column(
               children: [
-                _header('设置', onBack),
-                Expanded(child: _list()),
+                _header(context, '设置', onBack),
+                Expanded(child: _list(context)),
               ],
             ),
           ),
@@ -51,7 +51,7 @@ class LeafPrototypeSettings extends StatelessWidget {
               visible: detail == entry.value,
               child: Column(
                 children: [
-                  _header(entry.key, () => onSelect(null)),
+                  _header(context, entry.key, () => onSelect(null)),
                   Expanded(
                     child: SettingsDetailView(
                       category: entry.value,
@@ -66,7 +66,7 @@ class LeafPrototypeSettings extends StatelessWidget {
     );
   }
 
-  Widget _header(String title, VoidCallback back) {
+  Widget _header(BuildContext context, String title, VoidCallback back) {
     final top = MediaQuery.paddingOf(context).top;
     return Padding(
       padding: EdgeInsets.fromLTRB(LeafPrototypeTokens.pad, 5 + top, 0, 5),

@@ -73,6 +73,7 @@ class LeafTap extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.label,
     this.background = Colors.transparent,
     this.hover = LeafPrototypeTokens.hover,
@@ -84,6 +85,7 @@ class LeafTap extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final String? label;
   final Color background;
   final Color hover;
@@ -138,6 +140,7 @@ class _LeafTapState extends State<LeafTap> {
         onPointerCancel: (_) => _press(false),
         child: InkWell(
           onTap: widget.onTap ?? () {},
+          onLongPress: widget.onLongPress,
           onTapCancel: () => _press(false),
           onHover: (value) => setState(() => _hover = value),
           onFocusChange: (value) => setState(() => _focus = value),

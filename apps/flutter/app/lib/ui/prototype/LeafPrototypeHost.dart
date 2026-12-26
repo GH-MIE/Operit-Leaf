@@ -143,7 +143,7 @@ class _LeafViewportState extends State<_LeafViewport>
         _files = [
           for (final entry in entries)
             (
-              entry,
+              entry: entry,
               depth: '/'.allMatches(entry.relativePath).length,
             ),
         ];
@@ -405,6 +405,7 @@ class _LeafViewportState extends State<_LeafViewport>
                   active: _panel == _Panel.workspace,
                   workspaceBound: _workspaceBound,
                   files: _files,
+                  error: _workError,
                   onOpenFolder: (path) => unawaited(_openFolder(path)),
                   onOpenFile: (path) => unawaited(_viewModel.openWorkspaceFile(path)),
                   onCreateFile: () => unawaited(_create(WorkspaceFileOperation.createFile)),
