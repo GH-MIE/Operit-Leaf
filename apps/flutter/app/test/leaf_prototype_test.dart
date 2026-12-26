@@ -98,6 +98,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   bool enableTools = true;
   Completer<void>? listGate;
   Completer<void>? hookGate, cancelGate, createGate;
+  final _stateDeltas = <String, Map<String, Object?>>{};
   final calls = <CoreCallRequest>[];
   final watches = <String, int>{};
   final messages = StreamController<List<Object?>>.broadcast();
@@ -155,15 +156,18 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     CoreWatchRequest request,
     T initial,
     Stream<T> changes,
-  ) => Stream.multi((controller) {
-    final subscription = changes.listen(
-      (value) => controller.add(_event(request, value)),
-      onError: controller.addError,
-      onDone: controller.close,
-    );
-    controller.add(_event(request, initial));
-    controller.onCancel = subscription.cancel;
-  });
+  ) {
+    final deltas = _stateDeltas[request.propertyName];
+    return Stream.multi((controller) {
+      final subscription = changes.listen(
+        (value) => controller.add(_event(request, value, deltas)),
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.add(_event(request, initial, deltas));
+      controller.onCancel = subscription.cancel;
+    });
+  }
 
   @override
   Stream<CoreEvent> watchStream(CoreWatchRequest request) {
@@ -172,11 +176,25 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       (count) => count + 1,
       ifAbsent: () => 1,
     );
+    _stateDeltas.removeWhere((key, _) => key.startsWith(request.propertyName));
     return switch (request.propertyName) {
-      'currentChatIdFlow' => _flow(request, _currentId, selections.stream),
+      'currentChatIdFlow' => _flow(
+        request,
+        _currentId,
+        selections.stream,
+        _stateDeltas.putIfAbsent(
+          'currentChatIdFlow',
+          () => <String, Object?>{},
+        ),
+      ),
       'enableToolsFlow' => Stream.value(_event(request, enableTools)),
       'chatMessagesFlow' => _flow(request, _snapshot, messages.stream),
-      'chatStateFlow' => _flow(request, _currentState, states.stream),
+      'chatStateFlow' => _flow(
+        request,
+        _currentState,
+        states.stream,
+        _stateDeltas.putIfAbsent('chatStateFlow', () => <String, Object?>{}),
+      ),
       'chatHistoryListItemsFlow' => _flow(
         request,
         _histories,
@@ -388,14 +406,48 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     }
   }
 
-  CoreEvent _event(CoreWatchRequest request, Object? value) => CoreEvent.raw(
-    requestId: request.requestId,
-    target: request.target,
-    propertyName: request.propertyName,
-    kind: 'Snapshot',
-    valueBytes: encodeCoreLink(value),
-    decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
-  );
+  CoreEvent _event(
+    CoreWatchRequest request,
+    Object? value, [
+    Map<String, Object?>? deltas,
+  ]) {
+    if (deltas == null) {
+      return CoreEvent.raw(
+        requestId: request.requestId,
+        target: request.target,
+        propertyName: request.propertyName,
+        kind: 'Snapshot',
+        valueBytes: encodeCoreLink(value),
+        decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
+      );
+    }
+    final next = (value as Map).cast<String, Object?>();
+    final previous =
+        (deltas['value'] as Map?).cast<String, Object?>() ?? const {};
+    final patch = <String, Object?>{};
+    for (final entry in next.entries) {
+      if (previous[entry.key] != entry.value) patch[entry.key] = entry.value;
+    }
+    for (final key in previous.keys) {
+      if (!next.containsKey(key)) patch[key] = null;
+    }
+    final first = deltas.isEmpty;
+    deltas['value'] = next;
+    return CoreEvent.raw(
+      requestId: request.requestId,
+      target: request.target,
+      propertyName: request.propertyName,
+      kind: first ? 'Snapshot' : 'Delta',
+      valueBytes: encodeCoreLink(
+        first
+            ? next
+            : [
+                {'op': 'set', 'path': <Object?>[], 'value': patch},
+              ],
+      ),
+      decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
+    );
+  }
 
   void publishMessage({String text = '真实回复'}) {
     _snapshot = [
