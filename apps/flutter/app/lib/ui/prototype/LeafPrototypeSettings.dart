@@ -3,123 +3,127 @@ import 'package:flutter/material.dart';
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeSettings extends StatelessWidget {
-  const LeafPrototypeSettings({super.key, this.onBack});
+  const LeafPrototypeSettings({
+    super.key,
+    required this.onBack,
+    required this.onSelect,
+  });
 
-  final VoidCallback? onBack;
+  final VoidCallback onBack;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          color: Colors.black,
-          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+    final insets = MediaQuery.paddingOf(context);
+    return ColoredBox(
+      color: LeafPrototypeTokens.surface,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _header(),
+            Expanded(
+              child: SingleChildScrollView(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(
+                  15,
+                  15 + insets.top,
+                  15,
+                  125 + insets.bottom,
+                ),
+                child: Column(
+                  spacing: 5,
+                  children: [
+                    _card('settings', '全局设置'),
+                    _card('palette', '外观交互'),
+                    _card('shield', '工具权限'),
+                    _card('cloud', '数据备份'),
+                    _card('chip', '本地模型'),
+                    _card('token', '用量报告'),
+                    _card('info', '关于软件'),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        title: const Text(
-          '设置',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: LeafPrototypeTokens.titleSize,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        titleSpacing: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(15, 8, 15, 24),
-        children: <Widget>[
-          _card(
-            icon: Icons.tune,
-            title: '全局设置',
-            onTap: () => Navigator.of(context).maybePop(),
+    );
+  }
+
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+      child: Row(
+        spacing: 5,
+        children: [
+          LeafTap(
+            onTap: onBack,
+            label: '返回',
+            scale: true,
+            child: Padding(
+              padding: const EdgeInsets.all(17.5),
+              child: leafIcon('arrow_back_2-fill', size: 15),
+            ),
           ),
-          _card(
-            icon: Icons.palette_outlined,
-            title: '外观交互',
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          _card(
-            icon: Icons.shield_outlined,
-            title: '工具权限',
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          _card(
-            icon: Icons.backup_outlined,
-            title: '数据备份',
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          _card(
-            icon: Icons.memory_outlined,
-            title: '本地模型',
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          _card(
-            icon: Icons.bar_chart_outlined,
-            title: '用量报告',
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          _card(
-            icon: Icons.info_outline,
-            title: '关于软件',
-            onTap: () => Navigator.of(context).maybePop(),
+          const Expanded(
+            child: Text(
+              '设置',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: LeafPrototypeTokens.title,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _card({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: const Color(0xFFF6F6F6),
-        borderRadius: BorderRadius.circular(LeafPrototypeTokens.cardRadius),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(LeafPrototypeTokens.cardRadius),
-          onTap: onTap,
-          child: SizedBox(
-            height: LeafPrototypeTokens.cardHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: LeafPrototypeTokens.badgeSize,
-                    height: LeafPrototypeTokens.badgeSize,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(
-                        LeafPrototypeTokens.cardRadius,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon, size: 22, color: Colors.black),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: LeafPrototypeTokens.titleSize,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+  Widget _card(String icon, String label) {
+    return LeafTap(
+      card: true,
+      radius: LeafPrototypeTokens.cardRadius,
+      hover: LeafPrototypeTokens.s1,
+      onTap: () => onSelect(label),
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: LeafPrototypeTokens.cardHeight,
+        ),
+        padding: const EdgeInsets.all(15),
+        child: Row(
+          spacing: 15,
+          children: [
+            Container(
+              constraints: const BoxConstraints(
+                minWidth: LeafPrototypeTokens.badgeSize,
+                minHeight: LeafPrototypeTokens.badgeSize,
+              ),
+              decoration: const BoxDecoration(
+                color: LeafPrototypeTokens.surface,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(LeafPrototypeTokens.cardRadius),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: leafIcon(icon),
+            ),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: LeafPrototypeTokens.title,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

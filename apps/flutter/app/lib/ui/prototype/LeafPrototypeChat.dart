@@ -1,988 +1,745 @@
 import 'dart:async';
+import 'dart:math' show max, min, pi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../ui/common/markdown/StreamMarkdownRendererState.dart';
+import '../../ui/features/chat/components/part/ThinkToolsXmlNodeGrouper.dart';
+import '../../ui/features/chat/components/part/ToolCallResultMergeRender.dart';
+import '../../ui/features/chat/components/part/StructuredMessagePartRenderer.dart';
+import '../../ui/features/chat/viewmodel/ChatViewModel.dart';
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeChat extends StatefulWidget {
   const LeafPrototypeChat({
     super.key,
-    this.title = '限流测试',
-    this.onSend,
+    required this.viewModel,
+    required this.popup,
+    required this.onPopup,
+    required this.onTitleChanged,
   });
 
-  final String title;
-  final ValueChanged<String>? onSend;
+  final ChatViewModel viewModel;
+  final LeafPopup? popup;
+  final ValueChanged<LeafPopup?> onPopup;
+  final ValueChanged<String?> onTitleChanged;
 
   @override
   State<LeafPrototypeChat> createState() => _LeafPrototypeChatState();
 }
 
 class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
-  static const List<String> _models = <String>[
-    'DeepSeek V4.1 Flash 1215',
-    'DeepSeek V4.1 Pro 1215',
-    'Operit Local 5B',
-    'Qwen3 15B',
-  ];
-  static const List<_LegendItem> _legend = <_LegendItem>[
-    _LegendItem(Color(0xFF6750A4), '系统提示词 1.8k'),
-    _LegendItem(Color(0xFFF57C00), '工具结果 21.6k'),
-    _LegendItem(Color(0xFF3949AB), '会话内容 263'),
-    _LegendItem(Color(0xFF1A73E8), '工具 8.7k'),
-    _LegendItem(Color(0xFF188038), '文件 455'),
-  ];
-  static const Curve _motion = Cubic(0.2, 0, 0, 1);
-  static const Curve _emphasis = Cubic(0.05, 0.7, 0.1, 1);
-  static const double _dialRadius = 30;
-  static const double _dialPercent = 0.06;
-
-  final TextEditingController _input = TextEditingController();
-  final ScrollController _scroll = ScrollController();
-  final FocusNode _focus = FocusNode();
-  final List<_ChatMessage> _messages = <_ChatMessage>[
-    _ChatMessage(
-      user: '测试 API 限流阈值',
-      status: const _ChatStatus(done: true, thinking: '15', calls: '08'),
-      paragraphs: const <String>['本地压测，未改配置。'],
-      sections: const <_ChatSection>[
-        _ChatSection(
-          title: '结论',
-          bullets: <String>['并发 15，超限 429。', '请求 605，窗口计数。'],
-        ),
-        _ChatSection(
-          title: '建议',
-          bullets: <String>['指数退避，起始 1.5s。', '分片执行，并发 15。'],
-        ),
-      ],
-      closing: '未发真实请求。',
-      model: 'DeepSeek V4.1 Flash 1215',
-      timing: '3.5s+8m15s',
-    ),
-  ];
-
-  String _model = _models.first;
-  bool _pending = false;
-  bool _usageOpen = false;
-  bool _sheetOpen = false;
-  bool _expanded = false;
-  Timer? _replyTimer;
-  Timer? _hudTimer;
-  String _hud = '';
-  bool _hudVisible = false;
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  final _streamStates = <String, StreamMarkdownRendererState>{};
+  StreamSubscription<String?>? _chatIdSub;
+  StreamSubscription<ChatWindowUpdate>? _windowSub;
+  List<core_proxy.ChatMessage> _messages = const [];
+  core_proxy.ChatState? _state;
+  String? _chatId;
+  String? _title;
+  String? _error;
+  bool _sending = false;
+  List<({String providerId, String modelId, String label})> _models = const [];
+  core_proxy.ChatInputMenuSummary? _usage;
+  core_proxy.FunctionModelBinding? _binding;
+  bool _metadataLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _input.addListener(() {
-      if (mounted) {
-        setState(() {});
-      }
-    });
+    _bind();
+  }
+
+  @override
+  void didUpdateWidget(covariant LeafPrototypeChat oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.viewModel, widget.viewModel)) {
+      _cancelSubscriptions();
+      _bind();
+    }
   }
 
   @override
   void dispose() {
-    _replyTimer?.cancel();
-    _hudTimer?.cancel();
+    _cancelSubscriptions();
     _input.dispose();
-    _scroll.dispose();
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _showHud(String message) {
-    _hudTimer?.cancel();
-    setState(() {
-      _hud = message;
-      _hudVisible = true;
-    });
-    _hudTimer = Timer(const Duration(milliseconds: 1800), () {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _hudVisible = false);
-    });
+  void _cancelSubscriptions() {
+    _chatIdSub?.cancel();
+    _windowSub?.cancel();
+    _chatIdSub = null;
+    _windowSub = null;
   }
 
-  void _scrollToEnd() {
+  void _bind() {
+    _chatIdSub = widget.viewModel.watchCurrentChatId().distinct().listen(
+      (chatId) {
+        if (!mounted) return;
+        _windowSub?.cancel();
+        _windowSub = null;
+        _chatId = chatId;
+        _messages = const [];
+        _state = null;
+        if (chatId == null || chatId.trim().isEmpty) {
+          widget.onTitleChanged(null);
+          _loadMetadata();
+          return;
+        }
+        _windowSub = widget.viewModel
+            .watchChatWindow(chatId)
+            .listen(
+              (update) {
+                if (!mounted || _chatId != chatId) return;
+                setState(() {
+                  _messages = update.messages ?? _messages;
+                  _state = update.state ?? _state;
+                  if (update.state?.currentChatTitle case final String t
+                      when t.trim().isNotEmpty) {
+                    _title = t;
+                    widget.onTitleChanged(t);
+                  }
+                  if (update.state?.inputProcessingState.isError == true) {
+                    _error = update.state!.inputProcessingState.displayMessage;
+                  } else if (_error != null && update.state != null) {
+                    _error = null;
+                  }
+                });
+                _scheduleScroll();
+              },
+              onError: (Object error, StackTrace _) {
+                if (mounted && _chatId == chatId) {
+                  setState(() => _error = error.toString());
+                }
+              },
+            );
+        _loadMetadata();
+      },
+      onError: (Object error, StackTrace _) {
+        if (mounted) setState(() => _error = error.toString());
+      },
+    );
+  }
+
+  Future<void> _loadMetadata() async {
+    final viewModel = widget.viewModel;
+    final clients = viewModel.clients;
+    final chatId = _chatId;
+    setState(() => _metadataLoading = true);
+    try {
+      final providers = await clients.preferencesModelConfigManager
+          .getProviderProfiles();
+      final models = <({String providerId, String modelId, String label})>[
+        for (final provider in providers)
+          for (final model in provider.models)
+            (providerId: provider.id, modelId: model.id, label: model.id),
+      ];
+      final hasChat = chatId != null && chatId.trim().isNotEmpty;
+      final usage = hasChat
+          ? await viewModel.chatCore.chatInputMenuSummary(chatId: chatId)
+          : null;
+      final binding = hasChat
+          ? await viewModel.chatCore.chatModelBinding(chatId: chatId)
+          : null;
+      if (!mounted || _chatId != chatId || widget.viewModel != viewModel)
+        return;
+      setState(() {
+        _models = models;
+        _usage = usage;
+        _binding = binding;
+      });
+    } catch (_) {}
+    if (mounted && _chatId == chatId && widget.viewModel == viewModel) {
+      setState(() => _metadataLoading = false);
+    }
+  }
+
+  void _dismiss() {
+    _focus.unfocus();
+    if (widget.popup != null) widget.onPopup(null);
+  }
+
+  void _scheduleScroll() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) {
-        return;
-      }
-      _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: LeafPrototypeTokens.motionFast,
-        curve: _motion,
-      );
+      if (!mounted || !_scroll.hasClients) return;
+      final spacing = 125 + MediaQuery.paddingOf(context).bottom;
+      _scroll.jumpTo(max(0.0, _scroll.position.maxScrollExtent - spacing));
     });
   }
 
-  void _toggleUsage() {
-    setState(() => _usageOpen = !_usageOpen);
-  }
-
-  void _openSheet() {
-    setState(() {
-      _sheetOpen = true;
-      _usageOpen = false;
-      _focus.unfocus();
-    });
-  }
-
-  void _closeOverlays() {
-    if (!_usageOpen && !_sheetOpen) {
-      return;
-    }
-    setState(() {
-      _usageOpen = false;
-      _sheetOpen = false;
-    });
-  }
-
-  void _selectModel(String name) {
-    setState(() {
-      _model = name;
-      _sheetOpen = false;
-    });
-    _showHud('已切换模型');
-  }
-
-  void _send() {
+  Future<void> _send() async {
+    final id = _chatId;
     final text = _input.text.trim();
-    if (text.isEmpty || _pending) {
+    if (id == null || id.trim().isEmpty || text.isEmpty || _sending) return;
+    if (widget.popup != null) widget.onPopup(null);
+    final value = _input.value;
+    final selection = value.selection;
+    try {
+      final decision = await widget.viewModel.dispatchChatInputSubmitRequested(
+        chatId: id,
+        text: text,
+        selectionStart: selection.isValid ? selection.start : text.length,
+        selectionEnd: selection.isValid ? selection.end : text.length,
+        attachments: const [],
+        replyToMessageTimestamp: null,
+      );
+      if (!mounted || _chatId != id) return;
+      if (decision != null) {
+        if (decision.action == chatInputActionBlock ||
+            decision.action == chatInputActionConsume) {
+          if (decision.action == chatInputActionConsume &&
+              decision.clearInput) {
+            _input.clear();
+          }
+          return;
+        }
+        if (decision.action == chatInputActionReplace &&
+            decision.text != null) {
+          _input.value = TextEditingValue(
+            text: decision.text!,
+            selection: TextSelection.collapsed(offset: decision.text!.length),
+          );
+        }
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
       return;
     }
-    widget.onSend?.call(text);
+    final submitted = _input.text.trim();
+    if (submitted.isEmpty || _chatId != id || _sending) return;
     _input.clear();
     _focus.unfocus();
     setState(() {
-      _pending = true;
-      _usageOpen = false;
-      _sheetOpen = false;
-      _messages.add(
-        _ChatMessage(
-          user: text,
-          status: const _ChatStatus(done: false, thinking: '5', calls: '05'),
-        ),
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.viewModel.sendUserMessage(submitted, chatIdOverride: id);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        (event.logicalKey != LogicalKeyboardKey.enter &&
+            event.logicalKey != LogicalKeyboardKey.numpadEnter)) {
+      return KeyEventResult.ignored;
+    }
+    final value = _input.value;
+    if (!value.composing.isCollapsed) return KeyEventResult.ignored;
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      final selection = value.selection;
+      final start = selection.isValid ? selection.start : value.text.length;
+      final end = selection.isValid ? selection.end : start;
+      _input.value = TextEditingValue(
+        text: value.text.replaceRange(start, end, '\n'),
+        selection: TextSelection.collapsed(offset: start + 1),
       );
-    });
-    _scrollToEnd();
-    _replyTimer = Timer(const Duration(milliseconds: 1100), () {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _pending = false;
-        final last = _messages.last;
-        _messages[_messages.length - 1] = _ChatMessage(
-          user: last.user,
-          status: const _ChatStatus(done: true, thinking: '15', calls: '08'),
-          paragraphs: <String>['已接收：$text', '本地演示，未执行操作。'],
-          model: _model,
-          timing: '5.5s+5m5s',
-        );
-      });
-      _scrollToEnd();
-    });
+    } else {
+      unawaited(_send());
+    }
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () {
-          _closeOverlays();
-          _focus.unfocus();
-        },
-        child: Stack(
-          children: <Widget>[
-            SafeArea(
-              child: Column(
-                children: <Widget>[
-                  _buildTopBar(),
-                  Expanded(child: _buildMessages()),
-                  _buildComposer(),
+    final safe = MediaQuery.paddingOf(context);
+    final sheet = widget.popup == LeafPopup.models;
+    final processing = _state?.inputProcessingState;
+    final statusText = processing == null || processing.isError
+        ? ''
+        : processing.displayMessage;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(
+          excluding: sheet,
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (_, bounds) => Column(
+                children: [
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _dismiss,
+                          child: Column(
+                            children: [
+                              if (bounds.maxHeight >= 185)
+                                Container(
+                                  alignment: Alignment.centerLeft,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 15,
+                                    vertical: 5,
+                                  ),
+                                  constraints: BoxConstraints(
+                                    minHeight: max(0.0, 45 - safe.top),
+                                  ),
+                                  child: Text(
+                                    _title ?? '对话',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              Expanded(child: _messagesView(safe, statusText)),
+                            ],
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: LeafReveal(
+                              visible: widget.popup == LeafPopup.usage,
+                              child: GestureDetector(
+                                onTap: _dismiss,
+                                child: _Usage(summary: _usage),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: bounds.maxHeight),
+                    child: SingleChildScrollView(
+                      reverse: true,
+                      primary: false,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _dismiss,
+                        child: _composer(bounds),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            _buildUsagePop(),
-            _buildModelSheet(),
-            _buildHud(),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return SizedBox(
-      height: 45,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(15, 5, 15, 5),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                widget.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: LeafPrototypeTokens.titleSize,
-                  fontWeight: FontWeight.bold,
-                  height: 25 / LeafPrototypeTokens.titleSize,
-                ),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: sheet ? 1.0 : 0.0),
+          duration: LeafPrototypeTokens.motion250,
+          curve: LeafPrototypeTokens.motionCurve,
+          builder: (context, value, child) {
+            if (value == 0) return const SizedBox.shrink();
+            return Listener(
+              onPointerDown: (event) =>
+                  LeafSwipeLock(event.pointer).dispatch(context),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _dismiss,
+                    child: Semantics(label: '关闭', button: true),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FractionalTranslation(
+                      translation: Offset(0, 1.02 * (1 - value)),
+                      child: IgnorePointer(ignoring: !sheet, child: child),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+            );
+          },
+          child: _ModelSheet(
+            models: _models,
+            selected: _binding?.modelId,
+            loading: _metadataLoading,
+            onSelect: (option) async {
+              final id = _chatId;
+              if (id == null || id.trim().isEmpty) return;
+              try {
+                final binding = core_proxy.FunctionModelBinding(
+                  providerId: option.providerId,
+                  modelId: option.modelId,
+                  followsChat: false,
+                );
+                await widget.viewModel.chatCore.setChatModelBinding(
+                  chatId: id,
+                  binding: binding,
+                );
+                if (!mounted || _chatId != id) return;
+                setState(() => _binding = binding);
+                widget.onPopup(null);
+              } catch (error) {
+                if (mounted) setState(() => _error = error.toString());
+              }
+            },
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildMessages() {
-    return ListView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(15, 15, 15, 125),
-      children: <Widget>[
-        for (var i = 0; i < _messages.length; i++) ...<Widget>[
-          _buildUserMessage(_messages[i].user),
-          const SizedBox(height: 5),
-          _buildStatus(_messages[i].status, i),
-          const SizedBox(height: 5),
-          if (_messages[i].hasBody) _buildBotMessage(_messages[i]),
-          if (i != _messages.length - 1) const SizedBox(height: 15),
-        ],
       ],
     );
   }
 
-  Widget _buildUserMessage(String text) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.85,
-        ),
+  Widget _messagesView(EdgeInsets safe, String statusText) {
+    return SingleChildScrollView(
+      controller: _scroll,
+      padding: EdgeInsets.fromLTRB(15, 15 + safe.top, 15, 125 + safe.bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 15,
+        children: [
+          if (_error case final String error)
+            _ErrorBanner(
+              error: error,
+              onDismiss: () => setState(() => _error = null),
+            ),
+          for (final message in _messages) ...[
+            if (message.sender == 'user')
+              _bubble(message.displayText)
+            else if (message.sender == 'ai')
+              _answer(message)
+            else if (message.displayText.trim().isNotEmpty)
+              _systemNote(message.displayText),
+          ],
+          if (statusText.isNotEmpty) _Status(text: statusText),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(String text) {
+    return LayoutBuilder(
+      builder: (_, bounds) => Align(
+        alignment: Alignment.centerRight,
         child: Container(
+          constraints: BoxConstraints(maxWidth: bounds.maxWidth * 0.85),
           padding: const EdgeInsets.all(15),
           decoration: const BoxDecoration(
-            color: Colors.black,
+            color: LeafPrototypeTokens.on,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(LeafPrototypeTokens.cardRadius),
-              topRight: Radius.circular(LeafPrototypeTokens.cardRadius),
-              bottomLeft: Radius.circular(LeafPrototypeTokens.cardRadius),
+              topLeft: Radius.circular(15),
+              topRight: Radius.circular(15),
+              bottomLeft: Radius.circular(15),
               bottomRight: Radius.circular(5),
             ),
           ),
           child: Text(
             text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: LeafPrototypeTokens.captionSize,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: Colors.white, height: 1.5),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildStatus(_ChatStatus status, int index) {
-    return Row(
-      children: <Widget>[
-        const Text(
-          '状态',
-          style: TextStyle(
-            color: Color(0xFF5C5C5C),
-            fontSize: LeafPrototypeTokens.captionSize,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        if (status.done) ...<Widget>[
-          const SizedBox(width: 5),
-          Container(
-            width: 17,
-            height: 17,
-            decoration: const BoxDecoration(
-              color: Color(0xFF5C5C5C),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: const Icon(Icons.check, size: 12, color: Colors.white),
-          ),
-        ],
-        const SizedBox(width: 5),
-        const Text(
-          '思考',
-          style: TextStyle(
-            color: Color(0xFF5C5C5C),
-            fontSize: LeafPrototypeTokens.captionSize,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(width: 5),
-        _buildPill(status.thinking),
-        const SizedBox(width: 5),
-        const Text(
-          '调用',
-          style: TextStyle(
-            color: Color(0xFF5C5C5C),
-            fontSize: LeafPrototypeTokens.captionSize,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(width: 5),
-        _buildPill(status.calls),
-        const SizedBox(width: 5),
-        SizedBox(
-          width: 12,
-          height: 17,
-          child: IconButton(
-            onPressed: () => _toggleStatus(index),
-            icon: const Icon(
-              Icons.keyboard_arrow_down,
-              size: 12,
-              color: Color(0xFF5C5C5C),
-            ),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-          ),
-        ),
-      ],
+  Widget _answer(core_proxy.ChatMessage message) {
+    final identity = '${message.timestamp}-${message.selectedVariantIndex}';
+    final state = _streamStates.putIfAbsent(
+      identity,
+      StreamMarkdownRendererState.new,
     );
-  }
-
-  Widget _buildPill(String value) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 17),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        decoration: const BoxDecoration(
-          color: Color(0xFF5C5C5C),
-          shape: BoxShape.circle,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: LeafPrototypeTokens.motion250,
+      curve: LeafPrototypeTokens.emphasisCurve,
+      builder: (_, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 5 * (1 - value)),
+          child: child,
         ),
-        alignment: Alignment.center,
-        child: Text(
-          value,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            height: 17 / 12,
+      ),
+      child: KeyedSubtree(
+        key: ValueKey('leaf-ai-$identity'),
+        child: StreamingStructuredMessageRenderer(
+          parts: message.parts,
+          contentStream: message.contentStream,
+          isComplete: message.completedAt > 0,
+          textColor: LeafPrototypeTokens.on,
+          backgroundColor: LeafPrototypeTokens.surface,
+          showThinkingProcess: false,
+          nodeGrouper: const ThinkToolsXmlNodeGrouper(
+            showThinkingProcess: false,
           ),
+          mergeRender: const ToolCallResultMergeRender(),
+          streamState: state,
+          rendererId: 'leaf-ai-$identity',
+          splitMarkdownContent: widget.viewModel.splitMarkdownContent,
         ),
       ),
     );
   }
 
-  void _toggleStatus(int index) {
-    final message = _messages[index];
-    if (!message.hasBody) {
-      return;
-    }
-    setState(() {
-      _messages[index] = _ChatMessage(
-        user: message.user,
-        status: message.status,
-        paragraphs: message.paragraphs,
-        sections: message.sections,
-        closing: message.closing,
-        model: message.model,
-        timing: message.timing,
-        collapsed: !message.collapsed,
-      );
-    });
-  }
+  Widget _systemNote(String text) => Text(
+    text,
+    style: const TextStyle(color: LeafPrototypeTokens.on3, height: 1.5),
+  );
 
-  Widget _buildBotMessage(_ChatMessage message) {
-    return AnimatedSize(
-      duration: LeafPrototypeTokens.motionSlow,
-      curve: _emphasis,
-      alignment: Alignment.topLeft,
-      child: message.collapsed
-          ? const SizedBox.shrink()
-          : TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: LeafPrototypeTokens.motionSlow,
-              curve: _emphasis,
-              builder: (BuildContext context, double value, Widget? child) {
-                return Opacity(
-                  opacity: value,
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - value) * 5),
-                    child: child,
-                  ),
-                );
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  for (final text in message.paragraphs) _buildParagraph(text),
-                  for (final section in message.sections) ...<Widget>[
-                    const SizedBox(height: 5),
-                    _buildHeading(section.title),
-                    for (final bullet in section.bullets) ...<Widget>[
-                      const SizedBox(height: 5),
-                      _buildBullet(bullet),
-                    ],
-                  ],
-                  if (message.closing != null) ...<Widget>[
-                    const SizedBox(height: 5),
-                    _buildParagraph(message.closing!),
-                  ],
-                  const SizedBox(height: 10),
-                  _buildFooter(message.model, message.timing),
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _buildParagraph(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: Colors.black,
-        fontSize: LeafPrototypeTokens.captionSize,
-        height: 1.5,
-      ),
-    );
-  }
-
-  Widget _buildHeading(String title) {
+  Widget _composer(BoxConstraints bounds) {
+    final usage = widget.popup == LeafPopup.usage;
+    final compact = bounds.maxHeight < 185;
+    final pad = bounds.maxWidth < 255 ? 5.0 : 15.0;
+    final maxInputHeight = max(35.0, min(95.0, bounds.maxHeight - 165));
+    final submit = _button('send', '发送', () => unawaited(_send()), send: true);
     return Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.black,
-          fontSize: LeafPrototypeTokens.captionSize,
-          fontWeight: FontWeight.bold,
-          height: 1.5,
+      padding: EdgeInsets.fromLTRB(pad, 5, pad, compact ? 5 : 15),
+      child: Container(
+        decoration: BoxDecoration(
+          color: LeafPrototypeTokens.s1,
+          borderRadius: BorderRadius.circular(LeafPrototypeTokens.rx),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBullet(String text) {
-    final codes = _splitCodes(text);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const SizedBox(width: 20),
-        const SizedBox(
-          width: 15,
-          child: Text(
-            '•',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.black,
-              fontSize: LeafPrototypeTokens.captionSize,
-              height: 1.5,
-            ),
-          ),
-        ),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              style: const TextStyle(
-                color: Colors.black,
-                fontSize: LeafPrototypeTokens.captionSize,
-                height: 1.5,
-              ),
-              children: <InlineSpan>[
-                for (var i = 0; i < codes.length; i++) ...<InlineSpan>[
-                  if (codes[i].code)
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF6F6F6),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          codes[i].text,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 12.75,
-                            fontFamily: 'monospace',
+        padding: EdgeInsets.fromLTRB(pad, compact ? 5 : 15, pad, 5),
+        child: Column(
+          spacing: 5,
+          children: [
+            Row(
+              crossAxisAlignment: compact
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              spacing: 5,
+              children: [
+                Expanded(
+                  child: Listener(
+                    onPointerDown: (event) =>
+                        LeafSwipeLock(event.pointer).dispatch(context),
+                    child: Focus(
+                      canRequestFocus: false,
+                      onKeyEvent: _key,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: maxInputHeight),
+                        child: TextField(
+                          controller: _input,
+                          focusNode: _focus,
+                          minLines: 1,
+                          maxLines: null,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => unawaited(_send()),
+                          onTap: () {
+                            if (usage) widget.onPopup(null);
+                          },
+                          cursorColor: Colors.black,
+                          style: LeafPrototypeTokens.text.copyWith(
+                            height: 25 / 15,
+                          ),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            hintText: '输入问题',
+                            hintStyle: TextStyle(
+                              color: LeafPrototypeTokens.on3,
+                              fontSize: 15,
+                              height: 25 / 15,
+                            ),
+                            contentPadding: EdgeInsets.symmetric(vertical: 5),
                           ),
                         ),
                       ),
-                    )
-                  else
-                    TextSpan(text: codes[i].text),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  List<_TextPiece> _splitCodes(String text) {
-    final parts = text.split(RegExp(r'(`[^`]+`)'));
-    return <_TextPiece>[
-      for (final part in parts)
-        if (part.isNotEmpty)
-          _TextPiece(
-            part.startsWith('`') && part.endsWith('`')
-                ? part.substring(1, part.length - 1)
-                : part,
-            part.startsWith('`') && part.endsWith('`'),
-          ),
-    ];
-  }
-
-  Widget _buildFooter(String model, String timing) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            model,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF767676),
-              fontSize: LeafPrototypeTokens.captionSize,
-            ),
-          ),
-        ),
-        const SizedBox(width: 15),
-        Text(
-          timing,
-          style: const TextStyle(
-            color: Color(0xFF767676),
-            fontSize: LeafPrototypeTokens.captionSize,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildComposer() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(15, 5, 15, 15),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(15, 15, 15, 5),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF6F6F6),
-          borderRadius: BorderRadius.circular(LeafPrototypeTokens.drawerRadius),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    focusNode: _focus,
-                    minLines: 1,
-                    maxLines: _expanded ? 4 : 1,
-                    maxLengthEnforcement: MaxLengthEnforcement.none,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: LeafPrototypeTokens.captionSize,
-                      height: 25 / LeafPrototypeTokens.captionSize,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '输入问题',
-                      hintStyle: TextStyle(
-                        color: Color(0xFF767676),
-                        fontSize: LeafPrototypeTokens.captionSize,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 0,
-                        vertical: 5,
-                      ),
-                      isDense: true,
-                      counterText: '',
-                      filled: false,
                     ),
                   ),
                 ),
-                const SizedBox(width: 5),
-                _iconButton(
-                  icon: _expanded
-                      ? Icons.close_fullscreen
-                      : Icons.open_in_full,
-                  size: 20,
-                  onTap: () {
-                    setState(() => _expanded = !_expanded);
-                    _showHud('输入框已展开');
-                  },
-                  tooltip: '展开',
-                ),
+                if (compact) submit else _button('expand', '展开', _dismiss),
               ],
             ),
-            const SizedBox(height: 5),
-            Row(
-              children: <Widget>[
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(
-                      LeafPrototypeTokens.pillRadius,
-                    ),
-                    onTap: _openSheet,
-                    child: Container(
-                      height: 35,
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * 0.45,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Flexible(
+            if (!compact)
+              Row(
+                spacing: 5,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: LeafTap(
+                        onTap: () {
+                          _focus.unfocus();
+                          widget.onPopup(LeafPopup.models);
+                        },
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 35),
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Center(
+                            widthFactor: 1,
+                            heightFactor: 1,
                             child: Text(
-                              _model,
+                              _activeModelLabel(),
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Color(0xFF5C5C5C),
-                                fontSize: LeafPrototypeTokens.captionSize,
+                                color: LeafPrototypeTokens.on2,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const Spacer(),
-                _iconButton(
-                  icon: Icons.tune,
-                  size: 20,
-                  onTap: _toggleUsage,
-                  tooltip: '生成参数',
-                ),
-                const SizedBox(width: 5),
-                _iconButton(
-                  icon: Icons.add,
-                  size: 20,
-                  onTap: () => _showHud('已附加文件'),
-                  tooltip: '附加',
-                ),
-                _iconButton(
-                  icon: Icons.send,
-                  size: 30,
-                  onTap: _send,
-                  width: 50,
-                  height: 50,
-                  tooltip: '发送',
-                ),
-              ],
-            ),
+                  _button('sliders', '生成参数', () {
+                    _focus.unfocus();
+                    widget.onPopup(usage ? null : LeafPopup.usage);
+                  }),
+                  _button('plus', '附加', _dismiss),
+                  submit,
+                ],
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _iconButton({
-    required IconData icon,
-    required double size,
-    required VoidCallback onTap,
-    String? tooltip,
-    double width = 35,
-    double height = 35,
+  String _activeModelLabel() {
+    final binding = _binding;
+    if (binding != null) {
+      for (final option in _models) {
+        if (option.providerId == binding.providerId &&
+            option.modelId == binding.modelId) {
+          return option.label;
+        }
+      }
+      return binding.modelId;
+    }
+    return _models.isNotEmpty ? _models.first.label : '选择模型';
+  }
+
+  Widget _button(
+    String icon,
+    String label,
+    VoidCallback onTap, {
+    bool send = false,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LeafPrototypeTokens.pillRadius),
-        onTap: onTap,
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: Center(
-            child: Icon(icon, size: size, color: Colors.black),
-          ),
-        ),
+    return LeafTap(
+      label: label,
+      scale: true,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(send ? 10 : 7.5),
+        child: leafIcon(icon, size: send ? 30 : 20),
       ),
     );
   }
+}
 
-  Widget _buildUsagePop() {
-    final circumference = 2 * 3.141592653589793 * _dialRadius;
-    final offset = circumference * (1 - _dialPercent);
-    return Positioned(
-      left: 15,
-      right: 15,
-      bottom: 120,
-      child: AnimatedOpacity(
-        opacity: _usageOpen ? 1 : 0,
-        duration: LeafPrototypeTokens.motionFast,
-        curve: _motion,
-        child: AnimatedSlide(
-          offset: _usageOpen ? Offset.zero : const Offset(0, 0.06),
-          duration: LeafPrototypeTokens.motionFast,
-          curve: _motion,
-          child: IgnorePointer(
-            ignoring: !_usageOpen,
-            child: GestureDetector(
-              onTap: () {},
-              child: Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF6F6F6),
-                  borderRadius: BorderRadius.circular(
-                    LeafPrototypeTokens.cardRadius,
-                  ),
-                  boxShadow: const <BoxShadow>[
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      offset: Offset(0, 4),
-                      blurRadius: 8,
-                    ),
-                    BoxShadow(
-                      color: Color(0x29000000),
-                      offset: Offset(0, 8),
-                      blurRadius: 24,
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        SizedBox(
-                          width: 75,
-                          height: 75,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: <Widget>[
-                              SizedBox(
-                                width: 75,
-                                height: 75,
-                                child: CustomPaint(
-                                  painter: _DialPainter(
-                                    circumference: circumference,
-                                    offset: offset,
-                                  ),
-                                ),
-                              ),
-                              const Text(
-                                '6%',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: LeafPrototypeTokens.captionSize,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            children: <Widget>[
-                              _usageRow('上下文窗口', '31.6k / 512k'),
-                              const SizedBox(height: 5),
-                              _usageRow('可用余量', '480k'),
-                              const SizedBox(height: 5),
-                              _usageRow('输入输出', '576k / 8.5k'),
-                              const SizedBox(height: 5),
-                              _usageRow('缓存命中', '92.7% (534k)'),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 15),
-                    const Divider(height: 0, color: Color(0xFFE0E0E0)),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 15),
-                      child: Wrap(
-                        spacing: 5,
-                        runSpacing: 5,
-                        children: <Widget>[
-                          for (final item in _legend) _legendChip(item),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+class _Status extends StatelessWidget {
+  const _Status({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTextStyle.merge(
+      style: const TextStyle(color: LeafPrototypeTokens.on2),
+      child: Row(
+        spacing: 5,
+        children: [
+          leafIcon('check', size: 12, color: LeafPrototypeTokens.on2),
+          Flexible(
+            child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
-        ),
+        ],
       ),
     );
   }
+}
 
-  Widget _usageRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF5C5C5C),
-            fontSize: LeafPrototypeTokens.captionSize,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.black,
-              fontSize: LeafPrototypeTokens.captionSize,
-              fontWeight: FontWeight.w500,
-              height: 1.35,
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.error, required this.onDismiss});
+
+  final String error;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: LeafPrototypeTokens.s1,
+        borderRadius: BorderRadius.circular(LeafPrototypeTokens.rl),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          Expanded(
+            child: Text(
+              error,
+              style: const TextStyle(color: Color(0xFFB3261E)),
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _legendChip(_LegendItem item) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: item.color,
-            borderRadius: BorderRadius.circular(5),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          item.label,
-          style: const TextStyle(
-            color: Color(0xFF5C5C5C),
-            fontSize: LeafPrototypeTokens.captionSize,
-            height: 1.35,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildModelSheet() {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: AnimatedSlide(
-        offset: _sheetOpen ? Offset.zero : const Offset(0, 1.02),
-        duration: LeafPrototypeTokens.motionSlow,
-        curve: _motion,
-        child: IgnorePointer(
-          ignoring: !_sheetOpen,
-          child: GestureDetector(
-            onTap: () {},
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(15, 15, 15, 20),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(LeafPrototypeTokens.drawerRadius),
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x1A000000),
-                    offset: Offset(0, 4),
-                    blurRadius: 8,
-                  ),
-                  BoxShadow(
-                    color: Color(0x29000000),
-                    offset: Offset(0, 8),
-                    blurRadius: 24,
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(5, 0, 5, 15),
-                      child: Text(
-                        '选择模型',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: LeafPrototypeTokens.titleSize,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    for (final name in _models) _buildModelRow(name),
-                  ],
-                ),
+          LeafTap(
+            label: '关闭',
+            onTap: onDismiss,
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 15,
+                color: LeafPrototypeTokens.on,
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildModelRow(String name) {
-    final selected = name == _model;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LeafPrototypeTokens.cardRadius),
-        onTap: () => _selectModel(name),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: selected ? const Color(0xFFF6F6F6) : Colors.transparent,
-              borderRadius: BorderRadius.circular(
-                LeafPrototypeTokens.cardRadius,
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                const Icon(Icons.auto_awesome, size: 20, color: Colors.black),
-                const SizedBox(width: 10),
-                Expanded(
+class _ModelSheet extends StatelessWidget {
+  const _ModelSheet({
+    required this.models,
+    required this.selected,
+    required this.loading,
+    required this.onSelect,
+  });
+
+  final List<({String providerId, String modelId, String label})> models;
+  final String? selected;
+  final bool loading;
+  final ValueChanged<({String providerId, String modelId})> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: LeafPrototypeTokens.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+          boxShadow: LeafPrototypeTokens.shadow,
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            primary: false,
+            padding: const EdgeInsets.fromLTRB(15, 15, 15, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(5, 0, 5, 15),
                   child: Text(
-                    name,
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: LeafPrototypeTokens.captionSize,
-                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    ),
+                    '选择模型',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                   ),
                 ),
-                if (selected)
-                  const Icon(Icons.check, size: 20, color: Colors.black),
+                if (loading && models.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(15),
+                    child: LinearProgressIndicator(),
+                  ),
+                for (final option in models) _option(option),
               ],
             ),
           ),
@@ -991,35 +748,140 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
     );
   }
 
-  Widget _buildHud() {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 90,
-      child: AnimatedOpacity(
-        opacity: _hudVisible ? 1 : 0,
-        duration: LeafPrototypeTokens.motionFast,
-        curve: _motion,
-        child: IgnorePointer(
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xD9000000),
-                borderRadius: BorderRadius.circular(
-                  LeafPrototypeTokens.pillRadius,
-                ),
-              ),
+  Widget _option(({String providerId, String modelId, String label}) option) {
+    final active = option.modelId == selected;
+    return LeafTap(
+      radius: LeafPrototypeTokens.rl,
+      selected: active,
+      background: active ? LeafPrototypeTokens.s1 : Colors.transparent,
+      hover: LeafPrototypeTokens.s1,
+      onTap: () =>
+          onSelect((providerId: option.providerId, modelId: option.modelId)),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          spacing: 10,
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            leafIcon('spark', size: 20),
+            Flexible(
               child: Text(
-                _hud,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: LeafPrototypeTokens.captionSize,
-                  fontWeight: FontWeight.bold,
+                option.label,
+                style: TextStyle(
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                 ),
               ),
+            ),
+            if (active) leafIcon('check', size: 20, color: Colors.black),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Usage extends StatelessWidget {
+  const _Usage({this.summary});
+
+  final core_proxy.ChatInputMenuSummary? summary;
+  @override
+  Widget build(BuildContext context) {
+    final summary = this.summary;
+    final used = summary?.currentWindowSize;
+    final limit = summary?.maxContextTokens;
+    final ratio = limit != null && limit > 0 ? (used ?? 0) / limit : 0.0;
+    final percent = (ratio * 100).round();
+    final metrics = <(String, String)>[
+      ('上下文窗口', '${used ?? 0} / ${limit ?? 0}'),
+      (
+        '可用余量',
+        '${summary != null && limit != null ? (limit - (used ?? 0)).clamp(0, limit) : 0}',
+      ),
+      (
+        '输入输出',
+        '${summary?.inputTokenCount ?? 0} / ${summary?.outputTokenCount ?? 0}',
+      ),
+      (
+        '缓存命中',
+        '${summary == null ? '0%' : '${((summary.cacheHitRate ?? 0) * 100).toStringAsFixed(1)}% (${summary.cachedInputTokenCount ?? 0})'}',
+      ),
+    ];
+    return Semantics(
+      label: '用量详情',
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LeafPrototypeTokens.s1,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: LeafPrototypeTokens.shadow,
+        ),
+        child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.all(15),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(
+              color: LeafPrototypeTokens.on2,
+              height: 1.35,
+            ),
+            child: Column(
+              spacing: 15,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final gauge = SizedBox.square(
+                      dimension: min(75.0, bounds.maxWidth),
+                      child: CustomPaint(
+                        painter: _Dial(ratio: ratio.clamp(0.0, 1.0)),
+                        child: Center(
+                          child: Text(
+                            '$percent%',
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                    final rows = Column(
+                      spacing: 5,
+                      children: [
+                        for (final (label, value) in metrics)
+                          Row(
+                            spacing: 5,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(child: Text(label)),
+                              Flexible(
+                                child: Text(
+                                  value,
+                                  textAlign: TextAlign.end,
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                    if (bounds.maxWidth <
+                        90 + MediaQuery.textScalerOf(context).scale(15) * 12) {
+                      return Column(spacing: 15, children: [gauge, rows]);
+                    }
+                    return Row(
+                      spacing: 15,
+                      children: [
+                        gauge,
+                        Expanded(child: rows),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -1028,104 +890,30 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
   }
 }
 
-class _ChatStatus {
-  const _ChatStatus({
-    required this.done,
-    required this.thinking,
-    required this.calls,
-  });
+class _Dial extends CustomPainter {
+  const _Dial({required this.ratio});
 
-  final bool done;
-  final String thinking;
-  final String calls;
-}
-
-class _ChatSection {
-  const _ChatSection({required this.title, required this.bullets});
-
-  final String title;
-  final List<String> bullets;
-}
-
-class _ChatMessage {
-  const _ChatMessage({
-    required this.user,
-    required this.status,
-    this.paragraphs = const <String>[],
-    this.sections = const <_ChatSection>[],
-    this.closing,
-    this.model = '',
-    this.timing = '',
-    this.collapsed = false,
-  });
-
-  final String user;
-  final _ChatStatus status;
-  final List<String> paragraphs;
-  final List<_ChatSection> sections;
-  final String? closing;
-  final String model;
-  final String timing;
-  final bool collapsed;
-
-  bool get hasBody =>
-      paragraphs.isNotEmpty ||
-      sections.isNotEmpty ||
-      closing != null ||
-      timing.isNotEmpty;
-}
-
-class _TextPiece {
-  const _TextPiece(this.text, this.code);
-
-  final String text;
-  final bool code;
-}
-
-class _LegendItem {
-  const _LegendItem(this.color, this.label);
-
-  final Color color;
-  final String label;
-}
-
-class _DialPainter extends CustomPainter {
-  const _DialPainter({required this.circumference, required this.offset});
-
-  final double circumference;
-  final double offset;
+  final double ratio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCircle(center: center, radius: size.width / 2 - 7.5);
-    final track = Paint()
-      ..color = const Color(0xFFE0E0E0)
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * 0.4;
+    final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.5
-      ..strokeCap = StrokeCap.round;
-    final bar = Paint()
-      ..color = Colors.black
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.5
-      ..strokeCap = StrokeCap.round;
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(-3.141592653589793 / 2);
-    canvas.translate(-center.dx, -center.dy);
-    canvas.drawArc(rect, 0, 2 * 3.141592653589793, false, track);
+      ..strokeWidth = radius / 4
+      ..strokeCap = StrokeCap.round
+      ..color = LeafPrototypeTokens.s3;
+    canvas.drawCircle(center, radius, paint);
     canvas.drawArc(
-      rect,
-      0,
-      ((circumference - offset) / circumference) * 2 * 3.141592653589793,
+      Rect.fromCircle(center: center, radius: radius),
+      -pi / 2,
+      2 * pi * ratio,
       false,
-      bar,
+      paint..color = LeafPrototypeTokens.on,
     );
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _DialPainter oldDelegate) =>
-      oldDelegate.offset != offset ||
-      oldDelegate.circumference != circumference;
+  bool shouldRepaint(_Dial oldDelegate) => oldDelegate.ratio != ratio;
 }

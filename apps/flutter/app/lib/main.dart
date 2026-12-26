@@ -240,7 +240,11 @@ void _runMainWindow() {
   runApp(
     FloatingWindowsHost(
       windowBuilder: (launch) => FloatingWindowApp(launch: launch),
-      child: const OperitDesignCaptureScope(child: LeafPrototypeHost()),
+      child: const OperitDesignCaptureScope(
+        child: bool.fromEnvironment('LEAF_PROTOTYPE', defaultValue: false)
+            ? LeafPrototypeHost()
+            : OperitApp(),
+      ),
     ),
   );
 }

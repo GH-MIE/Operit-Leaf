@@ -1,110 +1,112 @@
-import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeWorkspace extends StatefulWidget {
   const LeafPrototypeWorkspace({
     super.key,
-    this.radius = LeafPrototypeTokens.drawerRadius,
+    required this.active,
+    required this.files,
+    required this.onOpenFile,
+    required this.onCreateFile,
+    required this.onCreateFolder,
+    required this.onBack,
+    required this.browserUrl,
+    required this.onNavigate,
+    required this.onRefresh,
+    required this.onNewTab,
+    required this.onMore,
+    required this.terminalLines,
+    required this.onTerminalInput,
   });
 
-  final double radius;
+  final bool active;
+  final List<({String name, bool isDirectory, int depth})> files;
+  final ValueChanged<String> onOpenFile;
+  final VoidCallback onCreateFile;
+  final VoidCallback onCreateFolder;
+  final VoidCallback onBack;
+  final String browserUrl;
+  final ValueChanged<String> onNavigate;
+  final VoidCallback onRefresh;
+  final VoidCallback onNewTab;
+  final VoidCallback onMore;
+  final List<String> terminalLines;
+  final ValueChanged<String> onTerminalInput;
 
   @override
-  State<LeafPrototypeWorkspace> createState() =>
-      _LeafPrototypeWorkspaceState();
+  State<LeafPrototypeWorkspace> createState() => _LeafPrototypeWorkspaceState();
 }
 
-class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace>
-    with SingleTickerProviderStateMixin {
-  static const List<String> _tabs = <String>['文件', '浏览', '终端'];
-  static const List<String> _terminalLines = <String>[
-    r'$ operit status --space',
-    'core: connected · 3 nodes',
-    r'$ ls -la ./workspace',
-    'operit-demo.html  34.2k',
-    r'$ echo "ready"',
-    'ready',
-  ];
-  static const Duration _terminalFade = Duration(milliseconds: 250);
-  static const Duration _terminalStep = Duration(milliseconds: 260);
-  static const Curve _terminalCurve = Cubic(0.05, 0.7, 0.1, 1);
-
-  late final AnimationController _terminalController;
-  int _tabIndex = 0;
-  String _hudMessage = '';
-  bool _hudVisible = false;
-  Timer? _hudTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _terminalController = AnimationController(
-      vsync: this,
-      duration: _terminalFade + _terminalStep * (_terminalLines.length - 1),
-    );
-  }
+class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
+  static const _tabs = ['文件', '浏览', '终端'];
+  int _tab = 0;
+  Key _page = UniqueKey();
+  final _address = TextEditingController();
 
   @override
   void dispose() {
-    _hudTimer?.cancel();
-    _terminalController.dispose();
+    _address.dispose();
     super.dispose();
   }
 
-  void _selectTab(int index) {
-    setState(() => _tabIndex = index);
-    if (index == 2) {
-      _terminalController
-        ..reset()
-        ..forward();
-    }
-  }
-
-  void _showHud(String message) {
-    _hudTimer?.cancel();
+  void _select(int index) {
     setState(() {
-      _hudMessage = message;
-      _hudVisible = true;
-    });
-    _hudTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _hudVisible = false);
+      _tab = index;
+      _page = UniqueKey();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final radius = widget.radius.clamp(0.0, LeafPrototypeTokens.drawerRadius);
-    return ClipRRect(
-      borderRadius: BorderRadius.horizontal(
-        left: Radius.circular(radius),
-      ),
+    final dark = _tab == 2;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness: dark
+                ? Brightness.light
+                : Brightness.dark,
+          ),
       child: ColoredBox(
-        color: _tabIndex == 2 ? Colors.black : Colors.white,
+        color: dark ? LeafPrototypeTokens.on : LeafPrototypeTokens.surface,
         child: SafeArea(
-          child: Stack(
-            children: <Widget>[
-              Column(
-                children: <Widget>[
-                  _buildTabBar(),
-                  Expanded(
-                    child: IndexedStack(
-                      index: _tabIndex,
-                      children: <Widget>[
-                        _buildFilesPage(),
-                        _buildBrowserPage(),
-                        _buildTerminalPage(),
-                      ],
-                    ),
-                  ),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 5,
+                ),
+                child: Row(
+                  spacing: 5,
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++) _label(i, dark),
+                  ],
+                ),
               ),
-              _buildHud(),
+              Expanded(
+                child: SingleChildScrollView(
+                  key: _page,
+                  primary: false,
+                  child: switch (_tab) {
+                    0 => _files(),
+                    1 => _browser(),
+                    _ =>
+                      widget.active
+                          ? _Terminal(
+                              lines: widget.terminalLines,
+                              onInput: widget.onTerminalInput,
+                            )
+                          : const SizedBox.shrink(),
+                  },
+                ),
+              ),
             ],
           ),
         ),
@@ -112,33 +114,34 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace>
     );
   }
 
-  Widget _buildHud() {
-    return AnimatedOpacity(
-      opacity: _hudVisible ? 1 : 0,
-      duration: LeafPrototypeTokens.motionFast,
-      curve: Curves.easeOut,
-      child: IgnorePointer(
-        ignoring: !_hudVisible,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 28),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFF262626),
-                borderRadius:
-                    BorderRadius.circular(LeafPrototypeTokens.pillRadius),
-              ),
-              child: Text(
-                _hudMessage,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
+  Widget _label(int index, bool dark) {
+    final selected = _tab == index;
+    final fill = dark ? const Color(0xFF262626) : LeafPrototypeTokens.s2;
+    final hover = dark ? const Color(0xFF1A1A1A) : LeafPrototypeTokens.hover;
+    final color = selected
+        ? (dark ? LeafPrototypeTokens.surface : LeafPrototypeTokens.on)
+        : (dark ? const Color(0xFF9E9E9E) : LeafPrototypeTokens.on2);
+    return Flexible(
+      child: LeafTap(
+        selected: selected,
+        background: selected ? fill : Colors.transparent,
+        hover: selected ? fill : hover,
+        onTap: () => _select(index),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedDefaultTextStyle(
+              duration: LeafPrototypeTokens.motion200,
+              curve: LeafPrototypeTokens.motionCurve,
+              style: DefaultTextStyle.of(
+                context,
+              ).style.copyWith(color: color, fontWeight: FontWeight.w700),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_tabs[index], maxLines: 1),
               ),
             ),
           ),
@@ -147,326 +150,271 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace>
     );
   }
 
-  Widget _buildTabBar() {
-    final isTerminal = _tabIndex == 2;
-    return SizedBox(
-      height: 56,
+  Widget _button(String icon, String label, {VoidCallback? onTap}) {
+    return LeafTap(
+      label: label,
+      scale: true,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(_tab == 1 ? 7.5 : 15),
+        child: leafIcon(icon, size: 20),
+      ),
+    );
+  }
+
+  Widget _toolbar(List<Widget> children) {
+    final browser = _tab == 1;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 15, vertical: browser ? 5 : 0),
+      child: LayoutBuilder(
+        builder: (context, bounds) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: max(bounds.maxWidth, browser ? 225.0 : 165.0),
+            ),
+            child: Row(spacing: 5, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _files() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _toolbar([
+          _button('arrow-back', '返回', onTap: widget.onBack),
+          const Spacer(),
+          _button('note-add', '新建文件', onTap: widget.onCreateFile),
+          _button('new-folder', '新建文件夹', onTap: widget.onCreateFolder),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            children: [for (final entry in widget.files) _entry(entry)],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _entry(({String name, bool isDirectory, int depth}) entry) {
+    final indent = 15.0 + entry.depth * 20.0;
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: 50),
+      padding: EdgeInsets.only(left: indent, right: 15),
+      decoration: entry.isDirectory
+          ? null
+          : const BoxDecoration(
+              border: Border(left: BorderSide(color: LeafPrototypeTokens.s3)),
+            ),
       child: Row(
-        children: <Widget>[
-          const SizedBox(width: 12),
-          Expanded(
-            child: Row(
-              children: <Widget>[
-                for (var i = 0; i < _tabs.length; i++) ...<Widget>[
-                  _buildTab(i, isTerminal),
+        spacing: 10,
+        children: [
+          if (entry.isDirectory)
+            leafIcon('expand-more', size: 15, color: LeafPrototypeTokens.on3),
+          leafIcon(
+            entry.isDirectory ? 'folder' : 'note-add',
+            size: 20,
+            color: entry.isDirectory
+                ? const Color(0xFFE0A44B)
+                : const Color(0xFFE04B2B),
+          ),
+          Expanded(child: Text(entry.name)),
+        ],
+      ),
+    );
+    return LeafTap(
+      radius: 0,
+      hover: LeafPrototypeTokens.s1,
+      onTap: () => widget.onOpenFile(entry.name),
+      child: row,
+    );
+  }
+
+  Widget _browser() {
+    _address.value = _address.value.copyWith(text: widget.browserUrl);
+    return _toolbar([
+      _button('arrow-back', '返回', onTap: () => widget.onNavigate('')),
+      _button('refresh', '刷新', onTap: widget.onRefresh),
+      Expanded(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: const ShapeDecoration(
+            shape: StadiumBorder(),
+            color: LeafPrototypeTokens.s1,
+          ),
+          child: Row(
+            spacing: 5,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _address,
+                  onSubmitted: widget.onNavigate,
+                  maxLines: 1,
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  style: const TextStyle(color: LeafPrototypeTokens.on),
+                ),
+              ),
+              leafIcon('star', size: 20, color: LeafPrototypeTokens.on2),
+            ],
+          ),
+        ),
+      ),
+      _button('plus', '新建标签', onTap: widget.onNewTab),
+      _button('more', '更多', onTap: widget.onMore),
+    ]);
+  }
+}
+
+class _Terminal extends StatefulWidget {
+  const _Terminal({required this.lines, required this.onInput});
+
+  final List<String> lines;
+  final ValueChanged<String> onInput;
+
+  @override
+  State<_Terminal> createState() => _TerminalState();
+}
+
+class _TerminalState extends State<_Terminal> {
+  final _command = TextEditingController();
+  Stream<int>? _visible;
+  Stream<bool>? _blink;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Terminal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.lines, widget.lines)) _prepare();
+  }
+
+  @override
+  void dispose() {
+    _command.dispose();
+    super.dispose();
+  }
+
+  void _prepare() {
+    final count = widget.lines.length;
+    _visible = count <= 1
+        ? Stream.value(1)
+        : Stream<int>.periodic(
+            const Duration(milliseconds: 260),
+            (tick) => tick + 2,
+          ).take(count - 1);
+    _blink = Stream<bool>.periodic(
+      const Duration(milliseconds: 900 ~/ 2),
+      (tick) => tick.isOdd,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = widget.lines;
+    return Padding(
+      padding: const EdgeInsets.all(15),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          fontFamily: 'monospace',
+          fontFamilyFallback: ['Menlo', 'Consolas'],
+          height: 1.5,
+          color: LeafPrototypeTokens.surface,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            StreamBuilder<int>(
+              stream: _visible,
+              initialData: lines.isEmpty ? 0 : 1,
+              builder: (context, snapshot) => Column(
+                spacing: 5,
+                children: [
+                  for (var i = 0; i < lines.length; i++)
+                    if (i < (snapshot.data ?? 0))
+                      i == 0
+                          ? _line(lines[i], index: i)
+                          : TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0.0, end: 1.0),
+                              duration: LeafPrototypeTokens.motion250,
+                              curve: LeafPrototypeTokens.emphasisCurve,
+                              child: _line(
+                                lines[i],
+                                index: i,
+                                cursor: i == lines.length - 1,
+                              ),
+                              builder: (context, value, child) => Opacity(
+                                opacity: value,
+                                child: Transform.translate(
+                                  offset: Offset(0, 5 * (1 - value)),
+                                  child: child,
+                                ),
+                              ),
+                            ),
                 ],
+              ),
+            ),
+            Row(
+              spacing: 5,
+              children: [
+                const Text('➜', style: TextStyle(color: Color(0xFF777777))),
+                Expanded(
+                  child: TextField(
+                    controller: _command,
+                    style: const TextStyle(color: Colors.white),
+                    cursorColor: Colors.white,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onSubmitted: (value) {
+                      widget.onInput(value);
+                      _command.clear();
+                    },
+                  ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildTab(int index, bool isTerminal) {
-    final selected = _tabIndex == index;
-    final fg = isTerminal ? Colors.white : Colors.black;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(LeafPrototypeTokens.pillRadius),
-          onTap: () => _selectTab(index),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              color: selected
-                  ? (isTerminal
-                      ? const Color(0xFF262626)
-                      : const Color(0xFFF2F2F2))
+  Widget _line(String text, {required int index, bool cursor = false}) {
+    return Row(
+      spacing: 5,
+      children: [
+        Text(
+          index.isEven ? '➜' : ' ',
+          style: const TextStyle(color: Color(0xFF777777)),
+        ),
+        Flexible(child: Text(text)),
+        if (cursor)
+          StreamBuilder<bool>(
+            stream: _blink,
+            initialData: true,
+            builder: (context, snapshot) => Container(
+              constraints: const BoxConstraints(minWidth: 8, minHeight: 18),
+              color: snapshot.data == true
+                  ? LeafPrototypeTokens.surface
                   : Colors.transparent,
-              borderRadius:
-                  BorderRadius.circular(LeafPrototypeTokens.pillRadius),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              _tabs[index],
-              style: TextStyle(
-                color: fg,
-                fontSize: LeafPrototypeTokens.captionSize,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilesPage() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-          child: Row(
-            children: <Widget>[
-              IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                color: Colors.black,
-                onPressed: () => _showHud('返回上一级'),
-                tooltip: '返回',
-              ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.note_add_outlined, size: 22),
-                color: Colors.black,
-                onPressed: () => _showHud('新建文件'),
-                tooltip: '新建文件',
-              ),
-              IconButton(
-                icon: const Icon(Icons.create_new_folder_outlined, size: 22),
-                color: Colors.black,
-                onPressed: () => _showHud('新建文件夹'),
-                tooltip: '新建文件夹',
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(15, 8, 15, 24),
-            children: <Widget>[
-              _buildFileRow(
-                icon: Icons.folder_outlined,
-                label: '其他',
-                onTap: () => _showHud('其他'),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 20),
-                child: _buildFileRow(
-                  icon: Icons.folder_outlined,
-                  label: '.operit',
-                  onTap: () => _showHud('.operit'),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 40),
-                child: _buildFileRow(
-                  icon: Icons.description_outlined,
-                  label: 'operit-demo.html',
-                  onTap: () => _showHud('operit-demo.html'),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
-    );
-  }
-
-  Widget _buildFileRow({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LeafPrototypeTokens.cardRadius),
-        onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            children: <Widget>[
-              Icon(icon, size: 20, color: Colors.black),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: LeafPrototypeTokens.captionSize,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrowserPage() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-          child: Row(
-            children: <Widget>[
-              IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                color: Colors.black,
-                onPressed: () => _showHud('返回'),
-                tooltip: '返回',
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, size: 20),
-                color: Colors.black,
-                onPressed: () => _showHud('刷新'),
-                tooltip: '刷新',
-              ),
-              Expanded(
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F2),
-                    borderRadius:
-                        BorderRadius.circular(LeafPrototypeTokens.pillRadius),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'about:blank',
-                    style: TextStyle(
-                      color: Color(0xFF767676),
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.star_border, size: 20),
-                color: Colors.black,
-                onPressed: () => _showHud('收藏'),
-                tooltip: '收藏',
-              ),
-              IconButton(
-                icon: const Icon(Icons.add, size: 22),
-                color: Colors.black,
-                onPressed: () => _showHud('新建标签'),
-                tooltip: '新建标签',
-              ),
-              IconButton(
-                icon: const Icon(Icons.more_horiz, size: 22),
-                color: Colors.black,
-                onPressed: () => _showHud('更多'),
-                tooltip: '更多',
-              ),
-            ],
-          ),
-        ),
-        const Expanded(child: ColoredBox(color: Colors.white)),
-      ],
-    );
-  }
-
-  Widget _buildTerminalPage() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(15, 10, 15, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (var i = 0; i < _terminalLines.length; i++)
-            _buildTerminalLine(i),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTerminalLine(int index) {
-    return AnimatedBuilder(
-      animation: _terminalController,
-      builder: (BuildContext context, Widget? child) {
-        final elapsedMs = _terminalController.lastElapsedDuration?.inMilliseconds
-                .toDouble() ??
-            0;
-        final delayMs = index * _terminalStep.inMilliseconds;
-        final progress = ((elapsedMs - delayMs) /
-                _terminalFade.inMilliseconds)
-            .clamp(0.0, 1.0);
-        final curved = _terminalCurve.transform(progress);
-        final isCommand = index.isEven;
-        final showCursor = index == _terminalLines.length - 1 && curved > 0;
-        return Opacity(
-          opacity: curved,
-          child: Transform(
-            transform: Matrix4.translationValues(0, (1 - curved) * 6, 0),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      _terminalLines[index],
-                      style: TextStyle(
-                        color: isCommand
-                            ? Colors.white
-                            : const Color(0xFFB8B8B8),
-                        fontSize: 14,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-                  if (showCursor) const _LeafPrototypeCursor(),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _LeafPrototypeCursor extends StatefulWidget {
-  const _LeafPrototypeCursor();
-
-  @override
-  State<_LeafPrototypeCursor> createState() => _LeafPrototypeCursorState();
-}
-
-class _LeafPrototypeCursorState extends State<_LeafPrototypeCursor>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 530),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        return Opacity(
-          opacity: _controller.value,
-          child: Container(
-            width: 8,
-            height: 16,
-            margin: const EdgeInsets.only(left: 3),
-            color: Colors.white,
-          ),
-        );
-      },
     );
   }
 }
