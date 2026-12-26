@@ -37,22 +37,24 @@ jobs:
             tools/leaf_agent_codegen/target
           key: leaf-agent-env-v1-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock', 'tools/leaf_agent_codegen/Cargo.toml') }}
           restore-keys: leaf-agent-env-v1-
-      - name: Prepare Flutter SDK
+      - name: Flutter SDK
         run: |
           if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
             git clone --depth 1 --branch 3.41.10-ohos-0.0.2-beta.operit.24 https://github.com/AAswordman/flutter-ohos.git "$FLUTTER_HOME"
           fi
+          mkdir -p apps/flutter/app/.fvm
+          ln -sfn "$FLUTTER_HOME" apps/flutter/app/.fvm/flutter_sdk
           echo "$FLUTTER_HOME/bin" >> "$GITHUB_PATH"
           "$FLUTTER_HOME/bin/flutter" --version
-      - name: Generate Core clients
+      - name: Core clients
         run: |
           cargo run --quiet --manifest-path tools/leaf_agent_codegen/Cargo.toml > "$RUNNER_TEMP/leaf-proxy.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/leaf-proxy.log"; exit 1; }
           test -f apps/flutter/app/lib/core/proxy/generated/CoreProxyModels.g.dart
-      - name: Install WebAssembly compiler
+      - name: Build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y clang lld emscripten
-      - name: Prepare assets
+      - name: Assets
         run: |
           python3 -m venv .venv
           corepack enable
@@ -64,15 +66,15 @@ jobs:
           from common import prepare_plugin_assets
           prepare_plugin_assets(flutter_assets=True)
           PYTHON
-      - name: Check source budgets
+      - name: Size gate
         run: python3 tools/check_leaf_size.py
-      - name: Resolve dependencies
+      - name: Pub get
         working-directory: apps/flutter/app
         run: flutter pub get --enforce-lockfile
-      - name: Analyze Leaf Agent
+      - name: Analyze
         working-directory: apps/flutter/app
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart
-      - name: Test Leaf Agent
+      - name: Tests
         working-directory: apps/flutter/app
         run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
       - uses: actions/cache/save@v4
