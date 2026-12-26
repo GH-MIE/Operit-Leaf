@@ -421,7 +421,17 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
       );
     }
-    final next = (value as Map).cast<String, Object?>();
+    final next = value is Map ? value.cast<String, Object?>() : null;
+    if (next == null) {
+      return CoreEvent.raw(
+        requestId: request.requestId,
+        target: request.target,
+        propertyName: request.propertyName,
+        kind: 'Snapshot',
+        valueBytes: encodeCoreLink(value),
+        decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
+      );
+    }
     final previous = switch (deltas['value']) {
       Map<String, Object?> map => map,
       Map map => map.cast<String, Object?>(),
