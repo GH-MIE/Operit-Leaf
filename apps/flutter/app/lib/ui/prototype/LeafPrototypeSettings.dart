@@ -100,7 +100,7 @@ class LeafPrototypeSettings extends StatelessWidget {
     );
   }
 
-  Widget _list() {
+  Widget _list(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
       primary: false,

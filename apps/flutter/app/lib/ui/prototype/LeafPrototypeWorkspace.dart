@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,6 +10,7 @@ class LeafPrototypeWorkspace extends StatefulWidget {
     required this.active,
     required this.workspaceBound,
     required this.files,
+    this.error,
     required this.onOpenFolder,
     required this.onOpenFile,
     required this.onCreateFile,
@@ -22,6 +21,7 @@ class LeafPrototypeWorkspace extends StatefulWidget {
   final bool active;
   final bool workspaceBound;
   final List<({core_proxy.WorkspaceFileEntry entry, int depth})> files;
+  final String? error;
   final ValueChanged<String> onOpenFolder;
   final ValueChanged<String> onOpenFile;
   final VoidCallback onCreateFile;

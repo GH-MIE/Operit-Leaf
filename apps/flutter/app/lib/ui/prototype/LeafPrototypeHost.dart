@@ -79,6 +79,7 @@ class _LeafViewportState extends State<_LeafViewport>
   List<({core_proxy.WorkspaceFileEntry entry, int depth})> _files = const [];
   bool _workspaceBound = false;
   String? _workError;
+  SettingsCategory? _settingsCategory;
   StreamSubscription<String?>? _chatIdSub;
   StreamSubscription<ChatWindowUpdate>? _windowSub;
   StreamSubscription<List<core_proxy.ChatHistoryListItem>>? _listSub;
