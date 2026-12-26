@@ -84,12 +84,13 @@ class _LeafViewportState extends State<_LeafViewport>
   int? _lockedPointer;
   String? _chatId;
   List<core_proxy.ChatHistoryListItem> _conversations = const [];
+  String? _filesChatId;
   String _folder = '';
   List<({core_proxy.WorkspaceFileEntry entry, int depth})> _files = const [];
   bool _workspaceBound = false;
   String? _workError;
   String? _settingsCategory;
-  int _configurationRevision = 0, _fileLoad = 0;
+  int _configurationRevision = 0;
   bool _agentPageOpen = false;
   StreamSubscription<String?>? _chatIdSub;
   StreamSubscription<List<core_proxy.ChatHistoryListItem>>? _listSub;
@@ -119,40 +120,51 @@ class _LeafViewportState extends State<_LeafViewport>
     _chatIdSub = _viewModel.watchCurrentChatId().distinct().listen((chatId) {
       if (!mounted) return;
       _chatId = chatId;
-      _folder = '';
-      _fileLoad++;
-      _files = const [];
-      _workspaceBound = false;
       if (chatId == null || chatId.trim().isEmpty) {
+        _filesChatId = null;
+        _folder = '';
+        _files = const [];
+        _workspaceBound = false;
         setState(() {});
         return;
       }
-      _loadFiles('');
+      if (_filesChatId != chatId) {
+        _filesChatId = chatId;
+        _folder = '';
+        _files = const [];
+        _workspaceBound = false;
+      }
+      unawaited(_loadFiles(''));
     }, onError: (Object _, StackTrace __) {});
   }
 
   Future<void> _loadFiles(String folder) async {
-    final chatId = _chatId, revision = ++_fileLoad;
+    final chatId = _chatId;
     if (chatId == null || chatId.trim().isEmpty) return;
+    String? openedFolder;
+    List<core_proxy.WorkspaceFileEntry> entries;
     try {
-      final entries = await _viewModel.listWorkspaceFiles(folder);
-      if (!mounted || _chatId != chatId || revision != _fileLoad) return;
-      setState(() {
-        _folder = folder;
-        _workspaceBound = true;
-        _workError = null;
-        _files = [
-          for (final entry in entries)
-            (entry: entry, depth: '/'.allMatches(entry.relativePath).length),
-        ];
-      });
+      openedFolder = folder;
+      entries = await _viewModel.listWorkspaceFiles(folder);
     } catch (error) {
-      if (!mounted || _chatId != chatId || revision != _fileLoad) return;
+      if (!mounted || _chatId != chatId) return;
       setState(() {
         _workspaceBound = false;
         _workError = error.toString();
       });
+      return;
     }
+    if (!mounted || _chatId != chatId || _folder != openedFolder) return;
+    setState(() {
+      _filesChatId = chatId;
+      _folder = openedFolder;
+      _workspaceBound = true;
+      _workError = null;
+      _files = [
+        for (final entry in entries)
+          (entry: entry, depth: '/'.allMatches(entry.relativePath).length),
+      ];
+    });
   }
 
   Future<bool> _attempt<T>(Future<T> Function() action) async {

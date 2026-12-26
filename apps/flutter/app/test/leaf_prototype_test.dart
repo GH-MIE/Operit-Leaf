@@ -96,6 +96,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   String? replacement;
   Object? sendFailure;
   bool enableTools = true;
+  Completer<void>? listGate;
   Completer<void>? hookGate, cancelGate, createGate;
   final calls = <CoreCallRequest>[];
   final watches = <String, int>{};
@@ -352,6 +353,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       case 'deleteChatHistory':
         return encodeCoreLink({'Ok': true});
       case 'listWorkspaceFiles':
+        if (listGate != null) await listGate!.future;
         return encodeCoreLink({
           'Ok': [
             {
@@ -623,6 +625,27 @@ void main() {
     expect(workspace, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('workspace survives a late chat binding refresh', (tester) async {
+    final bridge = _ChatContractBridge()..listGate = Completer<void>();
+    addTearDown(bridge.dispose);
+    await _start(tester, ChatViewModel(bridge: bridge));
+    await _swipe(tester, -125);
+    expect(find.text('未绑定工作区'), findsOneWidget);
+    bridge.select(_ChatContractBridge.chatId);
+    await tester.pumpAndSettle();
+    expect(
+      bridge.calls.where((call) => call.methodName == 'listWorkspaceFiles'),
+      hasLength(2),
+    );
+    expect(find.text('.operit'), findsOneWidget);
+    bridge.listGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('.operit'), findsOneWidget);
+    expect(find.text('notes.md'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test(
     'first Agent submission creates a conversation and sends once',
     () async {
