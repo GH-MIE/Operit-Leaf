@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:operit2/core/bridge/OperitRuntimeBridge.dart';
 import 'package:operit2/core/link/CoreLinkCodec.dart';
 import 'package:operit2/core/link/CoreLinkProtocol.dart';
+import 'package:operit2/core/logging/ClientLogger.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import 'package:operit2/ui/features/chat/viewmodel/ChatViewModel.dart';
@@ -13,7 +14,7 @@ import 'package:operit2/ui/prototype/LeafPrototypeHost.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeTokens.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeWorkspace.dart';
 
-import 'support/markdown_event_fixture.dart';
+import 'support/semantic_markdown_fixture.dart';
 
 Finder _control(String label) => find.byWidgetPredicate(
   (widget) => widget is LeafTap && widget.label == label,
@@ -119,8 +120,13 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         return encodeCoreLink({'Ok': <Object?>[]});
       case 'splitMarkdownContent':
         final content = (request.args as Map)['content'] as String;
-        final events = await splitMarkdownEventFixture(content);
-        return encodeCoreLink([for (final event in events) event.toJson()]);
+        final events = semanticMarkdownEvents('同');
+        return encodeCoreLink({
+          'Ok': [
+            for (final event in events)
+              {...event.toJson(), if (event.value != null) 'value': content},
+          ],
+        });
       default:
         throw StateError('Unexpected call ${request.methodName}');
     }
@@ -195,6 +201,9 @@ Future<void> _swipe(WidgetTester tester, double dx) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ClientLogger.initialize);
+
   testWidgets('sends through the chat view model and renders Core snapshots', (
     tester,
   ) async {
