@@ -155,9 +155,9 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   Stream<CoreEvent> _flow<T>(
     CoreWatchRequest request,
     T initial,
-    Stream<T> changes,
-  ) {
-    final deltas = _stateDeltas[request.propertyName];
+    Stream<T> changes, [
+    Map<String, Object?>? deltas,
+  ]) {
     return Stream.multi((controller) {
       final subscription = changes.listen(
         (value) => controller.add(_event(request, value, deltas)),
@@ -422,8 +422,11 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       );
     }
     final next = (value as Map).cast<String, Object?>();
-    final previous =
-        (deltas['value'] as Map?).cast<String, Object?>() ?? const {};
+    final previous = switch (deltas['value']) {
+      Map<String, Object?> map => map,
+      Map map => map.cast<String, Object?>(),
+      _ => const <String, Object?>{},
+    };
     final patch = <String, Object?>{};
     for (final entry in next.entries) {
       if (previous[entry.key] != entry.value) patch[entry.key] = entry.value;
