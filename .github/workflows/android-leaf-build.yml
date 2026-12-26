@@ -210,15 +210,28 @@ jobs:
           dir="$HOME/.android"
           mkdir -p "$dir"
           if [ ! -f "$dir/debug.keystore" ]; then
-            keytool -genkeypair -keystore "$dir/debug.keystore" -storetype PKCS12 \
-              -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+            keytool -genkeypair -keystore "$dir/debug.keystore" -storetype PKCS12               -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000               -dname "CN=Android Debug,O=Android,C=US"
           fi
           props=apps/flutter/app/android/local.properties
-          touch "$props"
-          if ! grep -q '^RELEASE_STORE_FILE=' "$props"; then
-            printf 'RELEASE_STORE_FILE=%s\nRELEASE_STORE_PASSWORD=android\nRELEASE_KEY_ALIAS=androiddebugkey\nRELEASE_KEY_PASSWORD=android\n' "$dir/debug.keystore" >> "$props"
-          fi
+          python3 - "$props" "$dir/debug.keystore" <<'PYTHON'
+          import sys
+          from pathlib import Path
+          props = Path(sys.argv[1])
+          values = {}
+          if props.exists():
+              for line in props.read_text(encoding="utf-8").splitlines():
+                  key, sep, value = line.partition("=")
+                  if sep:
+                      values[key.strip()] = value.strip()
+          values.update({
+              "RELEASE_STORE_FILE": sys.argv[2],
+              "RELEASE_STORE_PASSWORD": "android",
+              "RELEASE_KEY_ALIAS": "androiddebugkey",
+              "RELEASE_KEY_PASSWORD": "android",
+          })
+          props.write_text("".join(f"{k}={v}\n" for k, v in sorted(values.items())), encoding="utf-8")
+          PYTHON
+          cat "$props"
           ls -la "$dir/debug.keystore"
 
       - name: Configure Gradle mirrors
