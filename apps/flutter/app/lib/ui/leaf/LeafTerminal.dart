@@ -8,7 +8,7 @@ import 'package:xterm/xterm.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../features/chat/components/workspace/terminal/WorkspacePtyProcess.dart';
 import '../features/chat/components/workspace/terminal/WorkspaceTerminalSessions.dart';
-import 'LeafPrototypeTokens.dart';
+import 'LeafStyle.dart';
 
 class LeafTerminal extends StatefulWidget {
   const LeafTerminal({
@@ -80,6 +80,7 @@ class _TerminalState extends State<LeafTerminal> {
       final process = attachWorkspacePty(id, clients: widget.clients);
       _process = process;
       _output = process.output
+          .cast<List<int>>()
           .transform(utf8.decoder)
           .listen(
             _terminal.write,
@@ -94,7 +95,8 @@ class _TerminalState extends State<LeafTerminal> {
         }),
       );
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && TickerMode.of(context)) _focus.requestFocus();
+        if (mounted && TickerMode.valuesOf(context).enabled)
+          _focus.requestFocus();
       });
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
@@ -104,39 +106,37 @@ class _TerminalState extends State<LeafTerminal> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      if (_busy)
-        const LinearProgressIndicator(
-          color: Colors.white,
-          backgroundColor: Colors.black,
-        ),
-      if (_error != null)
-        SelectableText(
-          _error!,
-          style: const TextStyle(color: Colors.white),
-        ).padded(const EdgeInsets.all(15)),
-      if (_process == null || _error != null)
-        Wrap(
-          children: [
-            TextButton(
-              onPressed: _busy ? null : () => _connect(create: true),
-              child: const Text('新建终端', style: TextStyle(color: Colors.white)),
-            ),
-            TextButton(
-              onPressed: _busy ? null : _connect,
-              child: const Text('连接会话', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-      TerminalView(
-        _terminal,
-        focusNode: _focus,
-        autofocus: false,
-        padding: const EdgeInsets.all(15),
-        backgroundOpacity: 0,
-        textStyle: const TerminalStyle(fontSize: 15, fontFamily: 'monospace'),
-      ).expanded(),
-    ],
-  );
+  Widget build(BuildContext context) => leafColumn([
+    if (_busy)
+      const LinearProgressIndicator(
+        color: Colors.white,
+        backgroundColor: Colors.black,
+      ),
+    if (_error != null)
+      SelectableText(
+        _error!,
+        style: const TextStyle(color: Colors.white),
+      ).padded(const EdgeInsets.all(15)),
+    if (_process == null || _error != null)
+      Wrap(
+        children: [
+          TextButton(
+            onPressed: _busy ? null : () => _connect(create: true),
+            child: const Text('新建终端', style: TextStyle(color: Colors.white)),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _connect,
+            child: const Text('连接会话', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    TerminalView(
+      _terminal,
+      focusNode: _focus,
+      autofocus: false,
+      padding: const EdgeInsets.all(15),
+      backgroundOpacity: 0,
+      textStyle: const TerminalStyle(fontSize: 15, fontFamily: 'monospace'),
+    ).expanded(),
+  ], spacing: 0);
 }

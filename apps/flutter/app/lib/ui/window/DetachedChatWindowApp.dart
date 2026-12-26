@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../core/logging/ClientLogger.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
-import '../prototype/LeafPrototypeHost.dart';
+import '../leaf/LeafApp.dart';
 import '../features/chat/viewmodel/ChatViewModel.dart';
 import 'OperitWindowArguments.dart';
 
@@ -75,6 +75,15 @@ class _DetachedChatWindowAppState extends State<DetachedChatWindowApp> {
 
   @override
   Widget build(BuildContext context) => _ready
-      ? LeafPrototypeHost(viewModel: _chatViewModel)
-      : MaterialApp(home: Scaffold(backgroundColor: Colors.white, body: Center(child: _error == null ? const CircularProgressIndicator(color: Colors.black) : SelectableText('$_error'))));
+      ? LeafApp(viewModel: _chatViewModel)
+      : MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.white,
+            body: Center(
+              child: _error == null
+                  ? const CircularProgressIndicator(color: Colors.black)
+                  : SelectableText('$_error'),
+            ),
+          ),
+        );
 }

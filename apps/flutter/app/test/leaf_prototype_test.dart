@@ -9,11 +9,11 @@ import 'package:operit2/core/logging/ClientLogger.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import 'package:operit2/ui/features/chat/viewmodel/ChatViewModel.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeDrawer.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeHost.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeSettings.dart';
-import 'package:operit2/ui/prototype/LeafStyle.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeWorkspace.dart';
+import 'package:operit2/ui/leaf/LeafDrawer.dart';
+import 'package:operit2/ui/leaf/LeafApp.dart';
+import 'package:operit2/ui/leaf/LeafSettings.dart';
+import 'package:operit2/ui/leaf/LeafStyle.dart';
+import 'package:operit2/ui/leaf/LeafWorkspace.dart';
 import 'package:operit2/ui/agent/LeafAgentSession.dart';
 import 'package:operit2/ui/agent/LeafAgentModels.dart';
 import 'package:operit2/ui/agent/LeafAgentTools.dart';
@@ -98,7 +98,6 @@ class _ChatContractBridge extends OperitRuntimeBridge {
   bool enableTools = true;
   Completer<void>? listGate;
   Completer<void>? hookGate, cancelGate, createGate;
-  final _stateDeltas = <String, Map<String, Object?>>{};
   final calls = <CoreCallRequest>[];
   final watches = <String, int>{};
   final messages = StreamController<List<Object?>>.broadcast();
@@ -123,48 +122,36 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     'isPendingQueueExpanded': false,
     'toolPermissionRequests': [],
   };
+  static Map<String, Object?> _history(String id, String title, int order) => {
+    'id': id,
+    'title': title,
+    'group': null,
+    'parentChatId': null,
+    'updatedAt': '',
+    'displayOrder': order,
+    'messageCount': 0,
+    'workspaceId': null,
+    'workspaceName': null,
+    'locked': false,
+    'pinned': false,
+  };
   static final _histories = <Object?>[
-    {
-      'id': chatId,
-      'title': '真实会话',
-      'group': null,
-      'parentChatId': null,
-      'updatedAt': '',
-      'displayOrder': 0,
-      'messageCount': 0,
-      'workspaceId': null,
-      'workspaceName': null,
-      'locked': false,
-      'pinned': false,
-    },
-    {
-      'id': otherChatId,
-      'title': '另一会话',
-      'group': null,
-      'parentChatId': null,
-      'updatedAt': '',
-      'displayOrder': 1,
-      'messageCount': 0,
-      'workspaceId': null,
-      'workspaceName': null,
-      'locked': false,
-      'pinned': false,
-    },
+    _history(chatId, '真实会话', 0),
+    _history(otherChatId, '另一会话', 1),
   ];
 
   Stream<CoreEvent> _flow<T>(
     CoreWatchRequest request,
     T initial,
-    Stream<T> changes, [
-    Map<String, Object?>? deltas,
-  ]) {
+    Stream<T> changes,
+  ) {
     return Stream.multi((controller) {
       final subscription = changes.listen(
-        (value) => controller.add(_event(request, value, deltas)),
+        (value) => controller.add(_event(request, value)),
         onError: controller.addError,
         onDone: controller.close,
       );
-      controller.add(_event(request, initial, deltas));
+      controller.add(_event(request, initial));
       controller.onCancel = subscription.cancel;
     });
   }
@@ -176,25 +163,11 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       (count) => count + 1,
       ifAbsent: () => 1,
     );
-    _stateDeltas.removeWhere((key, _) => key.startsWith(request.propertyName));
     return switch (request.propertyName) {
-      'currentChatIdFlow' => _flow(
-        request,
-        _currentId,
-        selections.stream,
-        _stateDeltas.putIfAbsent(
-          'currentChatIdFlow',
-          () => <String, Object?>{},
-        ),
-      ),
+      'currentChatIdFlow' => _flow(request, _currentId, selections.stream),
       'enableToolsFlow' => Stream.value(_event(request, enableTools)),
       'chatMessagesFlow' => _flow(request, _snapshot, messages.stream),
-      'chatStateFlow' => _flow(
-        request,
-        _currentState,
-        states.stream,
-        _stateDeltas.putIfAbsent('chatStateFlow', () => <String, Object?>{}),
-      ),
+      'chatStateFlow' => _flow(request, _currentState, states.stream),
       'chatHistoryListItemsFlow' => _flow(
         request,
         _histories,
@@ -409,8 +382,13 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     }
   }
 
-  CoreEvent _event(CoreWatchRequest request, Object? value, [Map<String, Object?>? deltas]) => CoreEvent.raw(
-    requestId: request.requestId, target: request.target, propertyName: request.propertyName, kind: 'Snapshot', valueBytes: encodeCoreLink(value), decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
+  CoreEvent _event(CoreWatchRequest request, Object? value) => CoreEvent.raw(
+    requestId: request.requestId,
+    target: request.target,
+    propertyName: request.propertyName,
+    kind: 'Snapshot',
+    valueBytes: encodeCoreLink(value),
+    decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
   );
 
   void publishMessage({String text = '真实回复'}) {
@@ -508,7 +486,7 @@ Future<void> _start(WidgetTester tester, ChatViewModel viewModel) async {
   tester.view.physicalSize = const Size(390, 845);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(LeafPrototypeHost(viewModel: viewModel));
+  await tester.pumpWidget(LeafApp(viewModel: viewModel));
   await tester.pumpAndSettle();
 }
 
@@ -584,13 +562,13 @@ void main() {
     final bridge = _ChatContractBridge();
     addTearDown(bridge.dispose);
     await _start(tester, ChatViewModel(bridge: bridge));
-    final drawer = find.byType(LeafPrototypeDrawer);
+    final drawer = find.byType(LeafDrawer);
     final gesture = await tester.startGesture(const Offset(35, 185));
     await gesture.moveBy(const Offset(85, 0));
     await tester.pump();
     expect(
       tester.getSize(drawer).width,
-      closeTo(LeafPrototypeDrawer.widthFor(390), 0.01),
+      closeTo(LeafDrawer.widthFor(390), 0.01),
     );
     await gesture.up();
     await tester.pumpAndSettle();
@@ -608,7 +586,7 @@ void main() {
     await _swipe(tester, 125);
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    expect(find.byType(LeafPrototypeSettings), findsOneWidget);
+    expect(find.byType(LeafSettings), findsOneWidget);
     await tester.tap(find.text('关于软件'));
     await tester.pumpAndSettle();
     expect(find.text('Operit Leaf'), findsOneWidget);
@@ -625,7 +603,7 @@ void main() {
     final bridge = _ChatContractBridge();
     addTearDown(bridge.dispose);
     await _start(tester, ChatViewModel(bridge: bridge));
-    final workspace = find.byType(LeafPrototypeWorkspace);
+    final workspace = find.byType(LeafWorkspace);
     await _swipe(tester, -125);
     expect(workspace, findsOneWidget);
     expect(find.text('.operit'), findsOneWidget);

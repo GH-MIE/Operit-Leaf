@@ -18,14 +18,14 @@ import '../agent/LeafAgentTools.dart';
 import '../agent/LeafAgentPlugins.dart';
 import '../agent/LeafAgentPage.dart';
 import '../agent/LeafSettingsContent.dart';
-import 'LeafPrototypeChat.dart';
-import 'LeafPrototypeDrawer.dart';
-import 'LeafPrototypeSettings.dart';
-import 'LeafPrototypeTokens.dart';
-import 'LeafPrototypeWorkspace.dart';
+import 'LeafChat.dart';
+import 'LeafDrawer.dart';
+import 'LeafSettings.dart';
+import 'LeafStyle.dart';
+import 'LeafWorkspace.dart';
 
-class LeafPrototypeHost extends StatelessWidget {
-  const LeafPrototypeHost({super.key, this.viewModel});
+class LeafApp extends StatelessWidget {
+  const LeafApp({super.key, this.viewModel});
   final ChatViewModel? viewModel;
 
   @override
@@ -35,7 +35,19 @@ class LeafPrototypeHost extends StatelessWidget {
     locale: const Locale('zh'),
     supportedLocales: const [Locale('zh')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    builder: (context, child) => ValueListenableBuilder<double>(valueListenable: LeafSettingsContent.leafTextScale, builder: (_, scale, __) => scale == 1 ? child! : MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale * MediaQuery.textScalerOf(context).scale(15) / 15)), child: child!)),
+    builder: (context, child) => ValueListenableBuilder<double>(
+      valueListenable: LeafSettingsContent.leafTextScale,
+      builder: (_, scale, __) => scale == 1
+          ? child!
+          : MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(
+                  scale * MediaQuery.textScalerOf(context).scale(15) / 15,
+                ),
+              ),
+              child: child!,
+            ),
+    ),
     scrollBehavior: const MaterialScrollBehavior().copyWith(
       scrollbars: false,
       overscroll: false,
@@ -88,7 +100,7 @@ class _ViewportState extends State<_Viewport> with TickerProviderStateMixin {
   int _fileRevision = 0, _configurationRevision = 0;
   bool _workspaceBound = false;
   List<core.ChatHistoryListItem> _conversations = [];
-  List<({core.WorkspaceFileEntry entry, int depth})> _files = [];
+  List<core.WorkspaceFileEntry> _files = [];
   StreamSubscription<String?>? _selection;
   StreamSubscription<List<core.ChatHistoryListItem>>? _histories;
 
@@ -150,10 +162,7 @@ class _ViewportState extends State<_Viewport> with TickerProviderStateMixin {
       setState(() {
         _workspaceBound = true;
         _workError = null;
-        _files = [
-          for (final entry in entries)
-            (entry: entry, depth: '/'.allMatches(entry.relativePath).length),
-        ];
+        _files = entries;
       });
     } catch (error) {
       if (mounted && id == _chatId && revision == _fileRevision)
@@ -276,7 +285,7 @@ class _ViewportState extends State<_Viewport> with TickerProviderStateMixin {
       setState(() => _panel ??= dx > 0 ? _Panel.drawer : _Panel.workspace);
     }
     final drawer = _panel == _Panel.drawer;
-    final extent = drawer ? LeafPrototypeDrawer.widthFor(width) : width;
+    final extent = drawer ? LeafDrawer.widthFor(width) : width;
     _slide.value = _origin + (drawer ? dx : -dx) / max(1, extent);
     _shade.value = _slide.value;
   }
@@ -343,7 +352,7 @@ class _ViewportState extends State<_Viewport> with TickerProviderStateMixin {
   );
 
   Widget _layout(BuildContext context, BoxConstraints bounds) {
-    final width = LeafPrototypeDrawer.widthFor(bounds.maxWidth);
+    final width = LeafDrawer.widthFor(bounds.maxWidth);
     return NotificationListener<LeafSwipeLock>(
       onNotification: (event) {
         _lockedPointer = event.pointer;
@@ -362,102 +371,87 @@ class _ViewportState extends State<_Viewport> with TickerProviderStateMixin {
             },
           ),
         },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            IgnorePointer(
-              ignoring: _panel != null,
-              child: ExcludeSemantics(
-                excluding: _panel != null,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    LeafReveal(
-                      page: true,
-                      visible: !_settings,
-                      child: LeafPrototypeChat(
-                        viewModel: _viewModel,
-                        popup: _popup,
-                        onPopup: (popup) => setState(() => _popup = popup),
-                        configurationRevision: _configurationRevision,
-                        onConfigureModels: () => unawaited(_page('全局设置')),
-                        onConfigureTools: () => unawaited(_page('工具权限')),
-                      ),
-                    ),
-                    LeafReveal(
-                      page: true,
-                      visible: _settings,
-                      child: LeafPrototypeSettings(
-                        onBack: () => setState(() => _settings = false),
-                        onSelect: (title) => unawaited(_page(title)),
-                      ),
-                    ),
-                  ],
+        child: leafStack([
+          (leafStack([
+            LeafReveal(
+              page: true,
+              visible: !_settings,
+              child: LeafChat(
+                viewModel: _viewModel,
+                popup: _popup,
+                onPopup: (popup) => setState(() => _popup = popup),
+                configurationRevision: _configurationRevision,
+                onConfigureModels: () => unawaited(_page('全局设置')),
+                onConfigureTools: () => unawaited(_page('工具权限')),
+              ),
+            ),
+            LeafReveal(
+              page: true,
+              visible: _settings,
+              child: LeafSettings(
+                onBack: () => setState(() => _settings = false),
+                onSelect: (title) => unawaited(_page(title)),
+              ),
+            ),
+          ])).inactive(_panel != null),
+          if (_panel == _Panel.drawer)
+            FadeTransition(
+              opacity: _shade,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _settle(false),
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: LeafStyle.scrimOpacity),
                 ),
               ),
             ),
-            if (_panel == _Panel.drawer)
-              FadeTransition(
-                opacity: _shade,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _settle(false),
-                  child: ColoredBox(
-                    color: Colors.black.withValues(
-                      alpha: LeafStyle.scrimOpacity,
-                    ),
-                  ),
+          Positioned.fill(
+            key: const ValueKey('workspace'),
+            child: _slidingPanel(
+              _Panel.workspace,
+              LeafWorkspace(
+                active: _panel == _Panel.workspace && _open,
+                viewModel: _viewModel,
+                workspaceBound: _workspaceBound,
+                files: _files,
+                folder: _folder,
+                error: _workError,
+                onOpenFolder: (path) => unawaited(_loadFiles(path)),
+                onOpenFile: (path) => unawaited(
+                  _attempt(() => _viewModel.openWorkspaceFile(path)),
                 ),
+                onCreateFile: () =>
+                    unawaited(_create(WorkspaceFileOperation.createFile)),
+                onCreateFolder: () =>
+                    unawaited(_create(WorkspaceFileOperation.createDirectory)),
+                onRefresh: () => unawaited(_loadFiles(_folder)),
               ),
-            Positioned.fill(
-              key: const ValueKey('workspace'),
+            ),
+          ),
+          if (_panel == _Panel.drawer)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: width,
               child: _slidingPanel(
-                _Panel.workspace,
-                LeafPrototypeWorkspace(
-                  active: _panel == _Panel.workspace && _open,
-                  viewModel: _viewModel,
-                  workspaceBound: _workspaceBound,
-                  files: _files,
-                  folder: _folder,
-                  error: _workError,
-                  onOpenFolder: (path) => unawaited(_loadFiles(path)),
-                  onOpenFile: (path) => unawaited(
-                    _attempt(() => _viewModel.openWorkspaceFile(path)),
-                  ),
-                  onCreateFile: () =>
-                      unawaited(_create(WorkspaceFileOperation.createFile)),
-                  onCreateFolder: () => unawaited(
-                    _create(WorkspaceFileOperation.createDirectory),
-                  ),
-                  onRefresh: () => unawaited(_loadFiles(_folder)),
+                _Panel.drawer,
+                LeafDrawer(
+                  conversations: _conversations,
+                  selected: _chatId,
+                  onSessionTap: (id) => unawaited(_switchChat(id)),
+                  onNewChat: () => unawaited(_newChat()),
+                  onRenameChat: (item) => unawaited(_rename(item)),
+                  onDeleteChat: (item) => unawaited(_delete(item)),
+                  onPluginsTap: () => unawaited(_page('插件')),
+                  onSettingsTap: () {
+                    _settle(false);
+                    setState(() => _settings = true);
+                  },
                 ),
               ),
             ),
-            if (_panel == _Panel.drawer)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: width,
-                child: _slidingPanel(
-                  _Panel.drawer,
-                  LeafPrototypeDrawer(
-                    conversations: _conversations,
-                    selected: _chatId,
-                    onSessionTap: (id) => unawaited(_switchChat(id)),
-                    onNewChat: () => unawaited(_newChat()),
-                    onRenameChat: (item) => unawaited(_rename(item)),
-                    onDeleteChat: (item) => unawaited(_delete(item)),
-                    onPluginsTap: () => unawaited(_page('插件')),
-                    onSettingsTap: () {
-                      _settle(false);
-                      setState(() => _settings = true);
-                    },
-                  ),
-                ),
-              ),
-          ],
-        ),
+        ]),
       ),
     );
   }

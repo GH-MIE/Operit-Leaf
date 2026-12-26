@@ -6,7 +6,7 @@ production = [
     app / 'lib/main.dart', app / 'lib/ui/main/OperitApp.dart',
     app / 'lib/ui/window/DetachedChatWindowApp.dart',
     app / 'lib/ui/common/markdown/EnhancedTableBlock.dart',
-    *sorted((app / 'lib/ui/prototype').glob('*.dart')),
+    *sorted((app / 'lib/ui/leaf').glob('*.dart')),
     *sorted((app / 'lib/ui/agent').glob('*.dart')),
     root / 'tools/build_scripts/leaf_icons.py',
 ]

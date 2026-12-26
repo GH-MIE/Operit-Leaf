@@ -35,8 +35,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             tools/leaf_agent_codegen/target
-          key: leaf-agent-env-v1-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock', 'tools/leaf_agent_codegen/Cargo.toml') }}
-          restore-keys: leaf-agent-env-v1-
+          key: leaf-agent-env-v2-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock', 'tools/leaf_agent_codegen/Cargo.toml', 'core/Cargo.lock') }}
+          restore-keys: |
+            leaf-agent-env-v2-
+            leaf-agent-env-v1-
       - name: Flutter SDK
         run: |
           if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
@@ -71,10 +73,13 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Analyze
         working-directory: apps/flutter/app
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/ui/main/OperitApp.dart lib/ui/window/DetachedChatWindowApp.dart lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/leaf lib/ui/main/OperitApp.dart lib/ui/window/DetachedChatWindowApp.dart lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart
       - name: Tests
         working-directory: apps/flutter/app
         run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart test/about_operit_screen_test.dart
+      - name: Canonical source
+        working-directory: apps/flutter/app
+        run: dart format lib/ui/leaf lib/ui/agent lib/main.dart lib/ui/main/OperitApp.dart lib/ui/window/DetachedChatWindowApp.dart lib/ui/common/markdown/EnhancedTableBlock.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart
       - name: Size gate
         run: python3 tools/check_leaf_size.py
       - uses: actions/cache/save@v4

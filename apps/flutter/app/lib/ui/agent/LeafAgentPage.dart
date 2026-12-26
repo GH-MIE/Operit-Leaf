@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../prototype/LeafPrototypeTokens.dart';
+import '../leaf/LeafStyle.dart';
 
 class LeafAgentPage extends StatelessWidget {
   const LeafAgentPage({super.key, required this.title, required this.child});
@@ -33,11 +33,9 @@ class LeafAgentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: LeafStyle.surface,
-    body: Column(
-      children: [
-        LeafHeader(title: title, onBack: () => Navigator.pop(context)),
-        (child).expanded(),
-      ],
-    ).safe(),
+    body: leafColumn([
+      LeafHeader(title: title, onBack: () => Navigator.pop(context)),
+      (child).expanded(),
+    ], spacing: 0).safe(),
   );
 }

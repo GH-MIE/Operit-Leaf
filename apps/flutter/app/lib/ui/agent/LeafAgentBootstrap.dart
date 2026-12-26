@@ -10,10 +10,11 @@ import '../../core/host/ComposeWebViewControllerBridge.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../core/host/browser/RuntimeBrowserOwnerHost.dart';
+import '../common/LocalDirectoryPickerCopy.dart';
 import '../common/AppPeerDialogHost.dart';
 import '../features/onboarding/OnboardingAgreement.dart';
 import '../features/packages/screens/ToolPkgComposeDslWebView.dart';
-import '../prototype/LeafPrototypeTokens.dart';
+import '../leaf/LeafStyle.dart';
 
 class LeafAgentBootstrap extends StatefulWidget {
   const LeafAgentBootstrap({
@@ -29,7 +30,8 @@ class LeafAgentBootstrap extends StatefulWidget {
   State<LeafAgentBootstrap> createState() => _LeafAgentBootstrapState();
 }
 
-class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBindingObserver {
+class _LeafAgentBootstrapState extends State<LeafAgentBootstrap>
+    with WidgetsBindingObserver {
   final _runtime = RuntimeBootstrapManager.instance;
   final _runtimeRoot = TextEditingController();
   final _workspaceRoot = TextEditingController();
@@ -77,7 +79,8 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_ready && state == AppLifecycleState.resumed) unawaited(ChatBackupService.instance.checkAndBackup());
+    if (_ready && state == AppLifecycleState.resumed)
+      unawaited(ChatBackupService.instance.checkAndBackup());
   }
 
   void _runtimeChanged() {
@@ -167,20 +170,15 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBin
     builder: (context) => AlertDialog(
       title: const Text('用户协议'),
       scrollable: true,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 15,
-        children: [
+      content: leafColumn(
+        [
           for (final paragraph in OnboardingAgreement.paragraphs['zh']!)
             Text(paragraph),
         ],
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 15,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
-        ),
-      ],
+      actions: [leafAction('关闭', () => Navigator.pop(context))],
     ),
   );
 
@@ -188,26 +186,27 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBin
   Widget build(BuildContext context) {
     if (_ready) {
       return RuntimeBrowserOwnerHost(
-        child: LocalDirectoryPickerHost(stringsFor: localDirectoryPickerCopy, child: AppPeerDialogHost(
-          key: ValueKey(_identity),
-          clients: widget.clients,
-          enabled: true,
-          child: Column(
-            children: [
+        child: LocalDirectoryPickerHost(
+          stringsFor: localDirectoryPickerCopy,
+          child: AppPeerDialogHost(
+            key: ValueKey(_identity),
+            clients: widget.clients,
+            enabled: true,
+            child: leafColumn([
               if (_serviceError case final String error)
                 MaterialBanner(
                   content: Text('运行服务异常：$error'),
                   actions: [
-                    TextButton(
-                      onPressed: () => setState(() => _serviceError = null),
-                      child: const Text('关闭'),
+                    leafAction(
+                      '关闭',
+                      () => setState(() => _serviceError = null),
                     ),
                   ],
                 ).safe(bottom: false),
               (widget.child).expanded(),
-            ],
+            ], spacing: 0),
           ),
-        )),
+        ),
       );
     }
     return Scaffold(
@@ -243,7 +242,7 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBin
               child: Text('请使用不同目录。只在确认后初始化本机运行环境。'),
             ),
           ],
-          TextButton(onPressed: _agreement, child: const Text('阅读用户协议')),
+          leafAction('阅读用户协议', _agreement),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('已阅读并同意用户协议'),
@@ -253,20 +252,14 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBin
                 : (value) => setState(() => _accepted = value == true),
           ),
           if (_error case final String error)
-            SelectableText(
-              error,
-              style: const TextStyle(color: LeafStyle.error),
-            ),
+            SelectableText(error, style: LeafStyle.failure),
           const SizedBox(height: 15),
-          FilledButton(
-            onPressed: !_busy && _accepted ? _confirm : null,
-            child: const Text('确认启用'),
+          leafAction(
+            '确认启用',
+            !_busy && _accepted ? _confirm : null,
+            filled: true,
           ),
-          if (_error != null)
-            TextButton(
-              onPressed: _busy ? null : _load,
-              child: const Text('重新加载'),
-            ),
+          if (_error != null) leafAction('重新加载', _busy ? null : _load),
         ],
       ).safe(),
     );

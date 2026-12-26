@@ -22,7 +22,7 @@ import 'core/host/IncomingAttachmentService.dart';
 import 'core/host/HostInteractionProfile.dart';
 import 'core/runtime/RuntimeBootstrapManager.dart';
 import 'ui/features/packages/screens/GitHubOAuthLoginCallback.dart';
-import 'ui/prototype/LeafPrototypeHost.dart';
+import 'ui/leaf/LeafApp.dart';
 import 'ui/window/DetachedChatWindowApp.dart';
 import 'ui/window/DesktopWidgetWindowApp.dart';
 import 'ui/window/FloatingWindowApp.dart';
@@ -31,7 +31,11 @@ import 'ui/window/OperitWindowPlatform.dart';
 
 const String _appStartupLogTag = 'AppStartup';
 
-void _startupLog(String message) => ClientLogger.v(message, tag: _appStartupLogTag, verboseLevel: VerboseLevel.level1);
+void _startupLog(String message) => ClientLogger.v(
+  message,
+  tag: _appStartupLogTag,
+  verboseLevel: VerboseLevel.level1,
+);
 void main(List<String> arguments) async {
   late Zone startupZone;
   var applicationStarted = false;
@@ -74,10 +78,14 @@ void main(List<String> arguments) async {
       FloatingWindows.onDiagnostic = (message) =>
           ClientLogger.i(message, tag: 'FloatingWindows');
       _startupLog('widgets binding initialized elapsedMs=$bindingElapsedMs');
-      _startupLog('client logger initialized elapsedMs=${loggerStopwatch.elapsedMilliseconds}');
+      _startupLog(
+        'client logger initialized elapsedMs=${loggerStopwatch.elapsedMilliseconds}',
+      );
       final hooksStopwatch = Stopwatch()..start();
       _installClientLogHooks();
-      _startupLog('client log hooks installed elapsedMs=${hooksStopwatch.elapsedMilliseconds}');
+      _startupLog(
+        'client log hooks installed elapsedMs=${hooksStopwatch.elapsedMilliseconds}',
+      );
       final startsDetachedChatWindow =
           _startsDetachedChatWindow(arguments) ||
           FloatingWindows.parseLaunch(arguments) != null ||
@@ -91,11 +99,15 @@ void main(List<String> arguments) async {
         IncomingAttachmentService.instance.initialize();
         final runtimeStopwatch = Stopwatch()..start();
         await RuntimeBootstrapManager.instance.initialize();
-        _startupLog('runtime bootstrap initialized elapsedMs=${runtimeStopwatch.elapsedMilliseconds}');
+        _startupLog(
+          'runtime bootstrap initialized elapsedMs=${runtimeStopwatch.elapsedMilliseconds}',
+        );
       }
       final glassStopwatch = Stopwatch()..start();
       await prepareLiquidGlass();
-      _startupLog('liquid glass initialized elapsedMs=${glassStopwatch.elapsedMilliseconds}');
+      _startupLog(
+        'liquid glass initialized elapsedMs=${glassStopwatch.elapsedMilliseconds}',
+      );
       await FloatingWindows.run(
         arguments: arguments,
         windowBuilder: (launch) {
@@ -115,7 +127,9 @@ void main(List<String> arguments) async {
             application: () async {
               final windowStopwatch = Stopwatch()..start();
               final windowArguments = await readOperitWindowArguments();
-              _startupLog('window arguments read type=${windowArguments.runtimeType} elapsedMs=${windowStopwatch.elapsedMilliseconds}');
+              _startupLog(
+                'window arguments read type=${windowArguments.runtimeType} elapsedMs=${windowStopwatch.elapsedMilliseconds}',
+              );
               switch (windowArguments) {
                 case MainWindowArguments():
                   await SystemChrome.setEnabledSystemUIMode(
@@ -134,7 +148,9 @@ void main(List<String> arguments) async {
                   CoreApplicationService.instance.initialize(
                     ownsRuntime: !clientOnly,
                   );
-                  _startupLog('core application initialize dispatched elapsedMs=${coreStopwatch.elapsedMilliseconds}');
+                  _startupLog(
+                    'core application initialize dispatched elapsedMs=${coreStopwatch.elapsedMilliseconds}',
+                  );
                   _runMainWindow();
                   applicationStarted = true;
                 case final DetachedChatWindowArguments detachedArguments:
@@ -177,6 +193,7 @@ void main(List<String> arguments) async {
     },
   );
 }
+
 bool _startsDetachedChatWindow(List<String> arguments) {
   if (arguments.length < 3 || arguments[0] != 'multi_window') {
     return false;
@@ -188,15 +205,17 @@ bool _startsDetachedChatWindow(List<String> arguments) {
     return false;
   }
 }
+
 void _runMainWindow() {
   _startupLog('run main window');
   runApp(
     FloatingWindowsHost(
       windowBuilder: (launch) => FloatingWindowApp(launch: launch),
-      child: const OperitDesignCaptureScope(child: LeafPrototypeHost()),
+      child: const OperitDesignCaptureScope(child: LeafApp()),
     ),
   );
 }
+
 void _runDetachedChatWindow(DetachedChatWindowArguments arguments) {
   _startupLog('run detached chat window');
   runApp(
@@ -206,6 +225,7 @@ void _runDetachedChatWindow(DetachedChatWindowArguments arguments) {
     ),
   );
 }
+
 void _installClientLogHooks() {
   debugPrint = (String? message, {int? wrapWidth}) {
     if (message != null && message.isNotEmpty) {

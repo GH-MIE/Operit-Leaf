@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../features/packages/model/ExtensionCatalogController.dart';
-import '../prototype/LeafPrototypeTokens.dart';
+import '../leaf/LeafStyle.dart';
 
 class LeafAgentPlugins extends StatefulWidget {
   const LeafAgentPlugins({super.key, required this.clients});
@@ -46,7 +46,7 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
       children: [
         if (_catalog.loading) const LinearProgressIndicator(),
         if (_error ?? _catalog.error case final error?)
-          Text(error, style: const TextStyle(color: LeafStyle.error)),
+          Text(error, style: LeafStyle.failure),
         const Text('仅已启用的扩展会交由 Core 使用；启用不等于授予系统权限。'),
         if (_catalog.snapshot case final snapshot?) ...[
           if (snapshot.installed.isEmpty)
@@ -82,13 +82,14 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
                               '允许 Core 加载「${entry.displayName}」？请先确认来源可信。',
                             ),
                             actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: const Text('取消'),
+                              leafAction(
+                                '取消',
+                                () => Navigator.pop(context, false),
                               ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text('启用'),
+                              leafAction(
+                                '启用',
+                                () => Navigator.pop(context, true),
+                                filled: true,
                               ),
                             ],
                           ),
@@ -103,10 +104,7 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
                     },
             ),
         ],
-        TextButton(
-          onPressed: () => _catalog.refresh(),
-          child: const Text('刷新扩展'),
-        ),
+        leafAction('刷新扩展', () => _catalog.refresh()),
       ],
     ),
   );

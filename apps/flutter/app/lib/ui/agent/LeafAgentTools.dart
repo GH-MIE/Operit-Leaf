@@ -6,7 +6,7 @@ import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../common/host_permission_copy.dart';
-import '../prototype/LeafPrototypeTokens.dart';
+import '../leaf/LeafStyle.dart';
 
 class LeafAgentTools extends StatefulWidget {
   const LeafAgentTools({super.key, required this.clients});
@@ -105,14 +105,8 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
             '${context.l10n.settingsToolsFullAccessDescription}\n仅应用内策略会改变，系统权限仍需您授权。',
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('确认'),
-            ),
+            leafAction('取消', () => Navigator.pop(context, false)),
+            leafAction('确认', () => Navigator.pop(context, true), filled: true),
           ],
         ),
       ) ==
@@ -181,7 +175,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
           ? Icons.check_circle_rounded
           : Icons.radio_button_unchecked_rounded,
     ),
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    title: Text(label, style: LeafStyle.bold),
     subtitle: Text(description),
     onTap: _busy || _mode == null ? null : () => _change(mode: mode),
   );
@@ -212,17 +206,13 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
         }}',
       ),
       trailing: canRequest
-          ? TextButton(
-              onPressed: _busy || _pending != null
-                  ? null
-                  : () => _request(requirement.id),
-              child: Text(
-                _pending == requirement.id
-                    ? '等待授权'
-                    : action == 'OpenSystemSettings'
-                    ? '打开设置'
-                    : '申请授权',
-              ),
+          ? leafAction(
+              _pending == requirement.id
+                  ? '等待授权'
+                  : action == 'OpenSystemSettings'
+                  ? '打开设置'
+                  : '申请授权',
+              _busy || _pending != null ? null : () => _request(requirement.id),
             )
           : null,
     );
@@ -235,11 +225,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
       padding: const EdgeInsets.all(15),
       children: [
         if (_busy) const LinearProgressIndicator(),
-        if (_error != null)
-          SelectableText(
-            _error!,
-            style: const TextStyle(color: LeafStyle.error),
-          ),
+        if (_error != null) SelectableText(_error!, style: LeafStyle.failure),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('工具开关'),
@@ -277,7 +263,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
           for (final requirement in host.onboardingRequirements)
             _permission(requirement),
         ],
-        TextButton(onPressed: _busy ? null : _load, child: const Text('刷新状态')),
+        leafAction('刷新状态', _busy ? null : _load),
       ],
     );
   }

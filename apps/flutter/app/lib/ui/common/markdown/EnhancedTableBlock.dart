@@ -101,7 +101,12 @@ class _EnhancedTableBlockState extends State<EnhancedTableBlock> {
     }
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final transparentSurface = (OperitTheme.maybeOf(context)?.themePreferenceSnapshot.surfaceStyleFor(ThemeSurfaceRegion.card) ?? ThemeSurfaceStyle.normal) != ThemeSurfaceStyle.normal;
+    final transparentSurface =
+        (OperitTheme.maybeOf(context)?.themePreferenceSnapshot.surfaceStyleFor(
+              ThemeSurfaceRegion.card,
+            ) ??
+            ThemeSurfaceStyle.normal) !=
+        ThemeSurfaceStyle.normal;
     final outline = theme.colorScheme.outline.withValues(
       alpha: transparentSurface ? 0.32 : 0.5,
     );

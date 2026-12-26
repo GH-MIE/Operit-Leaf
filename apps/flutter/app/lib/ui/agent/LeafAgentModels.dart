@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
-import '../prototype/LeafPrototypeTokens.dart';
+import '../leaf/LeafStyle.dart';
 
 class LeafAgentModels extends StatefulWidget {
   const LeafAgentModels({super.key, required this.clients, this.chatId});
@@ -262,13 +262,10 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
     padding: const EdgeInsets.all(15),
     children: [
       if (_busy) const LinearProgressIndicator(),
-      if (_error != null)
-        SelectableText(_error!, style: const TextStyle(color: LeafStyle.error)),
+      if (_error != null) SelectableText(_error!, style: LeafStyle.failure),
       if (_message != null) SelectableText(_message!),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 15,
-        children: [
+      leafColumn(
+        [
           if (!_new && _providers.isNotEmpty)
             DropdownButtonFormField<String>(
               key: ValueKey(_id),
@@ -281,8 +278,9 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
               ],
               onChanged: _busy ? null : (id) => setState(() => _choose(id)),
             ),
-          TextButton(
-            onPressed: _busy
+          leafAction(
+            _new ? '选择已有服务' : '新增模型服务',
+            _busy
                 ? null
                 : () => setState(() {
                     _new = !_new;
@@ -290,7 +288,6 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
                     _key.clear();
                     if (!_new) _choose(_id);
                   }),
-            child: Text(_new ? '选择已有服务' : '新增模型服务'),
           ),
           if (_new) ...[
             _field('服务名称', _name),
@@ -309,15 +306,13 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
             ),
           ],
           _field('API Endpoint', _endpoint),
-          Row(
-            children: [
-              _field('API Key · 留空保留原值', _key, secret: true).expanded(),
-              IconButton(
-                onPressed: () => setState(() => _reveal = !_reveal),
-                icon: Icon(_reveal ? Icons.visibility_off : Icons.visibility),
-              ),
-            ],
-          ),
+          leafRow([
+            _field('API Key · 留空保留原值', _key, secret: true).expanded(),
+            IconButton(
+              onPressed: () => setState(() => _reveal = !_reveal),
+              icon: Icon(_reveal ? Icons.visibility_off : Icons.visibility),
+            ),
+          ], spacing: 0),
           _field('模型 ID', _model),
           if (_models.isNotEmpty)
             DropdownButtonFormField<String>(
@@ -338,33 +333,20 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
                     },
             ),
           const Text('保存后用于默认聊天与当前会话。自定义模型若支持工具调用，请再启用；高级参数与原凭据保持不变。'),
-          FilledButton(
-            onPressed: _busy ? null : _save,
-            child: const Text('保存模型配置'),
-          ),
+          leafAction('保存模型配置', _busy ? null : _save, filled: true),
           Wrap(
             spacing: 5,
             children: [
-              TextButton(
-                onPressed: _busy ? null : _enableModelTools,
-                child: const Text('启用模型工具调用'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : _fetch,
-                child: const Text('加载模型'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : _test,
-                child: const Text('测试连接'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : () => _run(_read),
-                child: const Text('重新加载'),
-              ),
+              leafAction('启用模型工具调用', _busy ? null : _enableModelTools),
+              leafAction('加载模型', _busy ? null : _fetch),
+              leafAction('测试连接', _busy ? null : _test),
+              leafAction('重新加载', _busy ? null : () => _run(_read)),
             ],
           ),
           if (_binding case final binding?) Text('默认模型：${binding.modelId}'),
         ],
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 15,
       ),
     ],
   );

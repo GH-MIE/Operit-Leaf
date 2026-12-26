@@ -1,3 +1,3 @@
-import '../prototype/LeafPrototypeHost.dart';
+import '../leaf/LeafApp.dart';
 
-typedef OperitApp = LeafPrototypeHost;
+typedef OperitApp = LeafApp;
