@@ -538,7 +538,9 @@ class _ChatState extends State<LeafChat> {
       child: leafBox(
         leafRow([
           leafIcon('spark', size: 20),
-          Text(o.label).expanded(),
+          Flexible(
+            child: Text(o.label, style: selected ? LeafStyle.bold : null),
+          ),
           if (selected) leafIcon('check', size: 20),
         ], spacing: 10),
         padding: const EdgeInsets.symmetric(horizontal: 10),

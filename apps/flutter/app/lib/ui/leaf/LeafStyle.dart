@@ -302,8 +302,10 @@ Future<String?> leafPrompt(
   bool multiline = false,
 }) async {
   final controller = TextEditingController(text: initial);
-  final value = await showDialog<String>(
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<String>(
     context: context,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
     builder: (context) => AlertDialog(
       title: Text(title),
       scrollable: true,
@@ -320,6 +322,8 @@ Future<String?> leafPrompt(
       ],
     ),
   );
+  final value = await navigator.push(route);
+  await route.completed;
   controller.dispose();
   return value;
 }
