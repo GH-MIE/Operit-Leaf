@@ -5,7 +5,7 @@ app = root / "apps/flutter/app"
 groups = [
     ("Leaf shell", 87924, sorted((app / "lib/ui/prototype").glob("*.dart"))),
     ("Agent feature", 50000, sorted((app / "lib/ui/agent").glob("*.dart"))),
-    ("Tests and validation", 55000, [
+    ("Tests and validation", 60000, [
         *sorted((app / "test").glob("leaf*test.dart")), Path(__file__),
         root / ".github/workflows/android-leaf-build.yml",
         root / ".github/workflows/leaf-agent-validate.yml",

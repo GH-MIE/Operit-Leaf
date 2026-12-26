@@ -76,7 +76,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart
       - name: Tests
         working-directory: apps/flutter/app
-        run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart
+        run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
       - uses: actions/cache/save@v4
         if: always() && steps.environment-cache.outputs.cache-hit != 'true'
         with:
