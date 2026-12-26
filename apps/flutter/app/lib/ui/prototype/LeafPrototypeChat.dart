@@ -1,19 +1,20 @@
 import 'dart:async';
-import 'dart:math' show max, min, pi;
+import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
-import '../../ui/common/markdown/StreamMarkdownRendererState.dart';
-import '../../ui/features/chat/components/part/StructuredMessagePartRenderer.dart';
-import '../../ui/features/chat/components/part/ThinkToolsXmlNodeGrouper.dart';
-import '../../ui/features/chat/components/part/ToolCallResultMergeRender.dart';
-import '../../ui/features/chat/components/style/MessageHeaderMetadata.dart';
-import '../../ui/features/chat/viewmodel/ChatViewModel.dart';
-import 'LeafPrototypeTokens.dart';
+import '../../core/host/SelectedFileInput.dart';
+import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
+import '../common/markdown/StreamMarkdownRendererState.dart';
+import '../features/chat/components/part/StructuredMessagePartRenderer.dart';
+import '../features/chat/components/part/ThinkToolsXmlNodeGrouper.dart';
+import '../features/chat/components/part/ToolCallResultMergeRender.dart';
+import '../features/chat/components/style/MessageHeaderMetadata.dart';
+import '../features/chat/viewmodel/ChatViewModel.dart';
 import '../agent/LeafAgentSession.dart';
 import '../agent/LeafToolApproval.dart';
+import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeChat extends StatefulWidget {
   const LeafPrototypeChat({
@@ -21,44 +22,32 @@ class LeafPrototypeChat extends StatefulWidget {
     required this.viewModel,
     required this.popup,
     required this.onPopup,
-    required this.onTitleChanged,
     this.onConfigureModels,
     this.onConfigureTools,
     this.configurationRevision = 0,
   });
-
   final ChatViewModel viewModel;
   final LeafPopup? popup;
   final ValueChanged<LeafPopup?> onPopup;
-  final ValueChanged<String?> onTitleChanged;
-  final VoidCallback? onConfigureModels;
-  final VoidCallback? onConfigureTools;
+  final VoidCallback? onConfigureModels, onConfigureTools;
   final int configurationRevision;
 
   @override
-  State<LeafPrototypeChat> createState() => _LeafPrototypeChatState();
+  State<LeafPrototypeChat> createState() => _ChatState();
 }
 
-class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
+class _ChatState extends State<LeafPrototypeChat> {
   final _input = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
-  final _streamStates = <String, StreamMarkdownRendererState>{};
+  final _composerLink = LayerLink();
+  final _renderers = <String, StreamMarkdownRendererState>{};
+  final _thinking = <int>{};
   late LeafAgentSession _agent;
-  bool _showThinking = false;
-  String? _observedId;
-  List<core_proxy.ChatMessage>? _observedMessages;
-  core_proxy.ChatState? _observedState;
-
-  List<core_proxy.ChatMessage> get _messages => _agent.messages;
-  core_proxy.ChatState? get _state => _agent.state;
-  String? get _chatId => _agent.chatId;
-  String? get _title => _agent.title;
-  String? get _error => _agent.displayError;
-  bool get _metadataLoading => _agent.loading;
-  List<LeafModelOption> get _models => _agent.models;
-  core_proxy.ChatInputMenuSummary? get _usage => _agent.usage;
-  core_proxy.FunctionModelBinding? get _binding => _agent.binding;
+  List<core.AttachmentInfo> _attachments = [];
+  String? _error, _observedId;
+  List<core.ChatMessage>? _observedMessages;
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -73,18 +62,21 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
 
   void _changed() {
     if (!mounted) return;
-    final changed =
-        _observedId != _chatId ||
-        !identical(_observedMessages, _messages) ||
-        !identical(_observedState, _state);
-    if (_observedId != _chatId) _streamStates.clear();
-    if (_observedState?.currentChatTitle != _title)
-      widget.onTitleChanged(_title);
-    _observedId = _chatId;
-    _observedMessages = _messages;
-    _observedState = _state;
+    if (_observedId != _agent.chatId) {
+      _renderers.clear();
+      _thinking.clear();
+      _attachments = [];
+      _error = null;
+    }
+    final changed = !identical(_observedMessages, _agent.messages);
+    _observedId = _agent.chatId;
+    _observedMessages = _agent.messages;
     setState(() {});
-    if (changed) _scheduleScroll();
+    if (changed)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients)
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
   }
 
   @override
@@ -112,19 +104,19 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
 
   void _dismiss() {
     _focus.unfocus();
-    if (widget.popup != null) widget.onPopup(null);
+    widget.onPopup(null);
   }
 
-  void _scheduleScroll() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final spacing = 125 + MediaQuery.paddingOf(context).bottom;
-      _scroll.jumpTo(max(0.0, _scroll.position.maxScrollExtent - spacing));
-    });
+  Future<void> _run<T>(Future<T> Function() action) async {
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    }
   }
 
   Future<void> _send() async {
-    if (_agent.busy || _input.text.trim().isEmpty) return;
+    if (_uploading || _agent.busy || _input.text.trim().isEmpty) return;
     final value = _input.value;
     _dismiss();
     final result = await _agent.submit(
@@ -136,205 +128,191 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
           ? value.selection.end
           : value.text.length,
     );
-    if (!mounted || _input.text != value.text || result.chatId != _chatId)
+    if (!mounted || _input.text != value.text || result.chatId != _agent.chatId)
       return;
     if (result.clearInput) {
       _input.clear();
-    } else if (result.replacement case final replacement?) {
+      setState(() => _attachments = []);
+    } else if (result.replacement case final text?) {
       _input.value = TextEditingValue(
-        text: replacement,
-        selection: TextSelection.collapsed(offset: replacement.length),
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
       );
     }
   }
 
-  KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        (event.logicalKey != LogicalKeyboardKey.enter &&
-            event.logicalKey != LogicalKeyboardKey.numpadEnter)) {
-      return KeyEventResult.ignored;
-    }
-    final value = _input.value;
-    if (!value.composing.isCollapsed) return KeyEventResult.ignored;
-    if (HardwareKeyboard.instance.isShiftPressed) {
-      final selection = value.selection;
-      final start = selection.isValid ? selection.start : value.text.length;
-      final end = selection.isValid ? selection.end : start;
+  Future<void> _expand() async {
+    _dismiss();
+    final value = await leafPrompt(
+      context,
+      '编辑输入',
+      initial: _input.text,
+      multiline: true,
+    );
+    if (mounted && value != null)
       _input.value = TextEditingValue(
-        text: value.text.replaceRange(start, end, '\n'),
-        selection: TextSelection.collapsed(offset: start + 1),
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
       );
-    } else {
-      unawaited(_send());
+  }
+
+  Future<void> _attach() async {
+    if (_uploading || _agent.busy) return;
+    _dismiss();
+    final choice = await leafChoices(
+      context,
+      '附加内容',
+      const ['附加文件', '附加图片', '工具权限'],
+    );
+    if (!mounted || choice == null) return;
+    if (choice == '工具权限') {
+      widget.onConfigureTools?.call();
+      return;
     }
+    setState(() => _uploading = true);
+    var files = <SelectedFileInput>[];
+    try {
+      final id = await _agent.prepareChat();
+      if (!mounted || id == null) return;
+      files = await SelectedFileInput.pick(imagesOnly: choice == '附加图片');
+      for (final file in files) {
+        if (!mounted || _agent.chatId != id) break;
+        await widget.viewModel.attachSelectedFile(
+          file,
+          expectedChatId: id,
+          isCancelled: () => !mounted || _agent.chatId != id,
+        );
+      }
+      final attachments = await widget.viewModel.attachments();
+      if (mounted && _agent.chatId == id)
+        setState(() => _attachments = attachments);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      for (final file in files) {
+        try {
+          await file.close();
+        } catch (_) {}
+      }
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        ![
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.numpadEnter,
+        ].contains(event.logicalKey) ||
+        !_input.value.composing.isCollapsed)
+      return KeyEventResult.ignored;
+    if (HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    unawaited(_send());
     return KeyEventResult.handled;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final safe = MediaQuery.paddingOf(context);
-    final sheet = widget.popup == LeafPopup.models;
-    final processing = _state?.inputProcessingState;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeSemantics(
-          excluding: sheet,
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (_, bounds) => _chatColumn(safe, processing, bounds),
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: LeafReveal(
-              visible: widget.popup == LeafPopup.usage,
-              child: GestureDetector(
-                onTap: _dismiss,
-                child: _Usage(summary: _usage),
-              ),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final models = widget.popup == LeafPopup.models;
+      final pad = bounds.maxWidth < 255 ? 5.0 : 15.0;
+      return Stack(fit: StackFit.expand, children: [
+        Column(children: [
+          LeafHeader(title: _agent.title ?? 'Leaf'),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _dismiss,
+            child: _messages(),
+          ).expanded(),
+          _composerAnchor(bounds, pad),
+        ]),
+        _usageAnchor(bounds, pad),
         TweenAnimationBuilder<double>(
-          tween: Tween(end: sheet ? 1.0 : 0.0),
-          duration: LeafPrototypeTokens.motion250,
-          curve: LeafPrototypeTokens.motionCurve,
-          builder: (context, value, child) {
-            if (value == 0) return const SizedBox.shrink();
-            return Listener(
-              onPointerDown: (event) =>
-                  LeafSwipeLock(event.pointer).dispatch(context),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
+          tween: Tween(end: models ? 1.0 : 0.0),
+          duration: LeafStyle.motion250,
+          curve: LeafStyle.motionCurve,
+          builder: (_, value, child) => value == 0
+              ? const SizedBox.shrink()
+              : Stack(fit: StackFit.expand, children: [
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _dismiss,
-                    child: Semantics(label: '关闭', button: true),
                   ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: FractionalTranslation(
-                      translation: Offset(0, 1.02 * (1 - value)),
-                      child: IgnorePointer(ignoring: !sheet, child: child),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-          child: _ModelSheet(
-            models: _models,
-            selected: _binding,
-            loading: _metadataLoading,
-            onConfigure: widget.onConfigureModels,
-            onSelect: (option) async {
-              if (await _agent.selectModel(option) && mounted)
-                widget.onPopup(null);
-            },
+                  FractionalTranslation(
+                    translation: Offset(0, 1.02 * (1 - value)),
+                    child: IgnorePointer(ignoring: !models, child: child),
+                  ).aligned(Alignment.bottomCenter),
+                ]),
+          child: _models(bounds.maxHeight * 0.85),
+        ),
+      ]);
+    },
+  ).safe();
+
+  Widget _composerAnchor(BoxConstraints bounds, double pad) =>
+      CompositedTransformTarget(
+        link: _composerLink,
+        child: _composer(bounds, pad)
+            .scrolled(reverse: true)
+            .constrained(BoxConstraints(maxHeight: bounds.maxHeight * 0.75)),
+      );
+
+  Widget _usageAnchor(BoxConstraints bounds, double pad) =>
+      CompositedTransformFollower(
+        link: _composerLink,
+        targetAnchor: Alignment.topLeft,
+        followerAnchor: Alignment.bottomLeft,
+        offset: const Offset(0, -5),
+        child: LeafReveal(
+          visible: widget.popup == LeafPopup.usage,
+          child: _Usage(summary: _agent.usage).constrained(
+            BoxConstraints.tightFor(width: max(0, bounds.maxWidth - 2 * pad))
+                .copyWith(maxHeight: bounds.maxHeight * 0.65),
           ),
         ),
-      ],
-    );
-  }
+      );
 
-  Widget _header(EdgeInsets safe) => Container(
-    alignment: Alignment.centerLeft,
-    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-    constraints: BoxConstraints(minHeight: max(0.0, 45 - safe.top)),
-    child: Text(
-      _title ?? 'Leaf',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        fontSize: 20,
-        height: 1.25,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-
-  Widget _composerScroll(BoxConstraints bounds) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: bounds.maxHeight),
-    child: SingleChildScrollView(
-      reverse: true,
-      primary: false,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _dismiss,
-        child: _composer(bounds),
-      ),
-    ),
-  );
-
-  Widget _chatColumn(
-    EdgeInsets safe,
-    core_proxy.InputProcessingState? processing,
-    BoxConstraints bounds,
-  ) => Column(
+  Widget _messages() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 15,
     children: [
-      Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _dismiss,
-          child: Column(
-            children: [
-              _header(safe),
-              Expanded(child: _messagesView(safe, processing)),
-            ],
-          ),
-        ),
+      if (_error ?? _agent.displayError case final error?) _errorLine(error),
+      for (final msg in _agent.messages)
+        if (!msg.isHiddenUserPlaceholder) ..._message(msg),
+      if (_agent.busy)
+        if (_agent.state?.inputProcessingState.displayMessage
+            case final text? when text.isNotEmpty)
+          Text(text, style: const TextStyle(color: LeafStyle.on2)),
+    ],
+  ).scrolled(
+    padding: const EdgeInsets.fromLTRB(15, 15, 15, 125),
+    controller: _scroll,
+  );
+
+  Widget _errorLine(String error) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SelectableText(error, style: const TextStyle(color: LeafStyle.error))
+          .expanded(),
+      IconButton(
+        tooltip: '关闭错误',
+        onPressed: () {
+          setState(() => _error = null);
+          _agent.dismissError();
+        },
+        icon: const Icon(Icons.close_rounded, size: 15),
       ),
-      _composerScroll(bounds),
     ],
   );
 
-  Widget _messagesView(
-    EdgeInsets safe,
-    core_proxy.InputProcessingState? processing,
-  ) {
-    final busy = _agent.busy;
-    final statusText = processing == null ? '' : processing.displayMessage;
-    return SingleChildScrollView(
-      controller: _scroll,
-      padding: EdgeInsets.fromLTRB(15, 15 + safe.top, 15, 125 + safe.bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 15,
-        children: [
-          if (_error case final String error)
-            _ErrorBanner(error: error, onDismiss: _agent.dismissError),
-          for (final message in _messages) ...[
-            if (message.sender == 'user')
-              _bubble(message.displayText)
-            else if (message.sender == 'ai') ...[
-              _StatusLine(
-                message: message,
-                onToggle: () => setState(() => _showThinking = !_showThinking),
-              ),
-              _answer(message),
-            ] else if (message.displayText.trim().isNotEmpty)
-              _systemNote(message.displayText),
-          ],
-          if (busy && statusText.isNotEmpty) _Status(text: statusText),
-        ],
-      ),
-    );
-  }
-
-  Widget _bubble(String text) {
-    return LayoutBuilder(
-      builder: (_, bounds) => Align(
-        alignment: Alignment.centerRight,
-        child: Container(
+  List<Widget> _message(core.ChatMessage msg) => switch (msg.sender) {
+    'user' => [
+      LayoutBuilder(
+        builder: (_, bounds) => Container(
           constraints: BoxConstraints(maxWidth: bounds.maxWidth * 0.85),
           padding: const EdgeInsets.all(15),
           decoration: const BoxDecoration(
-            color: LeafPrototypeTokens.on,
+            color: Colors.black,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(15),
               topRight: Radius.circular(15),
@@ -343,22 +321,31 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
             ),
           ),
           child: Text(
-            text,
+            msg.displayText,
             style: const TextStyle(color: Colors.white, height: 1.5),
           ),
-        ),
+        ).aligned(Alignment.centerRight),
       ),
-    );
-  }
+    ],
+    'ai' => [
+      _StatusLine(
+        message: msg,
+        onToggle: () => setState(() {
+          if (!_thinking.add(msg.timestamp)) _thinking.remove(msg.timestamp);
+        }),
+      ),
+      _answer(msg),
+    ],
+    _ => msg.displayText.trim().isNotEmpty
+        ? [Text(msg.displayText, style: const TextStyle(color: LeafStyle.on3))]
+        : const [],
+  };
 
-  Widget _answer(core_proxy.ChatMessage message) {
-    final identity = '${message.timestamp}-${message.selectedVariantIndex}';
-    final state = _streamStates.putIfAbsent(
-      identity,
-      StreamMarkdownRendererState.new,
-    );
+  Widget _answer(core.ChatMessage message) {
+    final id = '${message.timestamp}-${message.selectedVariantIndex}';
+    final thinking = _thinking.contains(message.timestamp);
     return Column(
-      key: ValueKey('leaf-ai-$identity'),
+      key: ValueKey('leaf-ai-$id'),
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 5,
       children: [
@@ -366,87 +353,76 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
           parts: message.parts,
           contentStream: message.contentStream,
           isComplete: message.completedAt > 0,
-          textColor: LeafPrototypeTokens.on,
-          backgroundColor: LeafPrototypeTokens.surface,
-          showThinkingProcess: _showThinking,
-          nodeGrouper: ThinkToolsXmlNodeGrouper(
-            showThinkingProcess: _showThinking,
-          ),
+          textColor: LeafStyle.on,
+          backgroundColor: LeafStyle.surface,
+          showThinkingProcess: thinking,
+          nodeGrouper: ThinkToolsXmlNodeGrouper(showThinkingProcess: thinking),
           mergeRender: const ToolCallResultMergeRender(),
-          streamState: state,
-          rendererId: 'leaf-ai-$identity',
+          streamState: _renderers.putIfAbsent(
+            id,
+            StreamMarkdownRendererState.new,
+          ),
+          rendererId: 'leaf-ai-$id',
           splitMarkdownContent: widget.viewModel.splitMarkdownContent,
         ),
-        if (message.completedAt > 0) _Foot(message: message),
+        if (message.completedAt > 0)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: Text(message.modelName.trim())),
+              Text(formatCompactTimingStats(message).replaceFirst('◷ ', '')),
+            ],
+          ).styled(const TextStyle(color: LeafStyle.on3)),
       ],
     );
   }
 
-  Widget _systemNote(String text) => Text(
-    text,
-    style: const TextStyle(color: LeafPrototypeTokens.on3, height: 1.5),
+  Widget _composer(BoxConstraints bounds, double pad) => Container(
+    decoration: BoxDecoration(
+      color: LeafStyle.s1,
+      borderRadius: BorderRadius.circular(25),
+    ),
+    padding: EdgeInsets.fromLTRB(pad, 15, pad, 5),
+    child: Column(spacing: 5, children: [
+      if (_agent.requests.firstOrNull case final request?)
+        LeafToolApproval(
+          key: ValueKey('${request.chatId}/${request.requestId}'),
+          request: request,
+          respond: (decision) => _agent.respond(request, decision),
+        ),
+      if (_uploading) const LinearProgressIndicator(),
+      _attachmentsRow(),
+      _inputRow(bounds),
+      _actionsRow(),
+    ]),
+  ).padded(EdgeInsets.fromLTRB(pad, 5, pad, 15));
+
+  Widget _attachmentsRow() => Wrap(
+    spacing: 5,
+    runSpacing: 5,
+    children: [
+      for (final a in _attachments)
+        InputChip(
+          label: Text(a.fileName),
+          onDeleted: () => unawaited(
+            _run(() async {
+              await widget.viewModel.removeAttachment(a.filePath);
+              if (mounted) setState(() => _attachments.remove(a));
+            }),
+          ),
+        ),
+    ],
   );
 
-  Widget _composer(BoxConstraints bounds) {
-    final usage = widget.popup == LeafPopup.usage;
-    final pad = bounds.maxWidth < 255 ? 5.0 : 15.0;
-    final maxInputHeight = max(35.0, min(95.0, bounds.maxHeight - 165));
-    return Padding(
-      padding: EdgeInsets.fromLTRB(pad, 5, pad, 15),
-      child: Container(
-        decoration: BoxDecoration(
-          color: LeafPrototypeTokens.s1,
-          borderRadius: BorderRadius.circular(LeafPrototypeTokens.rx),
-        ),
-        padding: EdgeInsets.fromLTRB(pad, 15, pad, 5),
-        child: Column(
-          spacing: 5,
-          children: [
-            if (_agent.requests.firstOrNull case final request?)
-              LeafToolApproval(
-                key: ValueKey('${request.chatId}/${request.requestId}'),
-                request: request,
-                respond: (decision) => _agent.respond(request, decision),
-              ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 5,
-              children: [
-                Expanded(child: _inputField(maxInputHeight)),
-                _button('expand', '展开', _dismiss),
-              ],
-            ),
-            Row(
-              spacing: 5,
-              children: [
-                Expanded(child: _modelPicker()),
-                _button('sliders', '生成参数', () {
-                  _focus.unfocus();
-                  widget.onPopup(usage ? null : LeafPopup.usage);
-                }),
-                _button('plus', '工具权限', widget.onConfigureTools ?? _dismiss),
-                _button(
-                  'send',
-                  _agent.busy ? '停止执行' : '发送',
-                  () => unawaited(_agent.busy ? _agent.cancel() : _send()),
-                  send: true,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _inputField(double maxHeight) {
-    return Listener(
-      onPointerDown: (event) => LeafSwipeLock(event.pointer).dispatch(context),
-      child: Focus(
-        canRequestFocus: false,
-        onKeyEvent: _key,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
+  Widget _inputRow(BoxConstraints bounds) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 5,
+    children: [
+      Listener(
+        onPointerDown: (e) => LeafSwipeLock(e.pointer).dispatch(context),
+        child: Focus(
+          canRequestFocus: false,
+          onKeyEvent: _key,
           child: TextField(
             controller: _input,
             focusNode: _focus,
@@ -454,32 +430,39 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
             maxLines: null,
             keyboardType: TextInputType.multiline,
             textInputAction: TextInputAction.newline,
-            onTap: () {
-              if (widget.popup != null) widget.onPopup(null);
-            },
-            cursorColor: Colors.black,
-            style: LeafPrototypeTokens.text.copyWith(height: 25 / 15),
+            onTap: () => widget.onPopup(null),
+            onChanged: (text) => unawaited(
+              _run(
+                () => widget.viewModel.dispatchChatInputChanged(
+                  chatId: _agent.chatId,
+                  text: text,
+                  selectionStart: _input.selection.start,
+                  selectionEnd: _input.selection.end,
+                  attachmentCount: _attachments.length,
+                ),
+              ),
+            ),
+            style: LeafStyle.text.copyWith(height: 25 / 15),
             decoration: const InputDecoration(
               isDense: true,
               border: InputBorder.none,
               hintText: '输入问题',
-              hintStyle: TextStyle(
-                color: LeafPrototypeTokens.on3,
-                fontSize: 15,
-                height: 25 / 15,
-              ),
+              hintStyle: TextStyle(color: LeafStyle.on3),
               contentPadding: EdgeInsets.symmetric(vertical: 5),
             ),
+          ).constrained(
+            BoxConstraints(maxHeight: max(35, min(95, bounds.maxHeight - 165))),
           ),
         ),
-      ),
-    );
-  }
+      ).expanded(),
+      LeafIconButton(icon: 'expand', label: '展开', onTap: _expand),
+    ],
+  );
 
-  Widget _modelPicker() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: LeafTap(
+  Widget _actionsRow() => Row(
+    spacing: 5,
+    children: [
+      LeafTap(
         onTap: () {
           _focus.unfocus();
           widget.onPopup(LeafPopup.models);
@@ -487,350 +470,190 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
         },
         child: Container(
           constraints: const BoxConstraints(minHeight: 35),
+          alignment: Alignment.centerLeft,
           padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              _activeModelLabel(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: LeafPrototypeTokens.on2,
-                fontWeight: FontWeight.w500,
-              ),
+          child: Text(
+            _agent.binding?.modelId ?? '选择模型',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: LeafStyle.on2,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
+      ).expanded(),
+      LeafIconButton(
+        icon: 'sliders',
+        label: '生成参数',
+        onTap: () {
+          _focus.unfocus();
+          widget.onPopup(
+            widget.popup == LeafPopup.usage ? null : LeafPopup.usage,
+          );
+        },
       ),
-    );
-  }
+      LeafIconButton(icon: 'plus', label: '附加', onTap: _attach),
+      if (_agent.busy)
+        LeafTap(
+          label: '停止执行',
+          onTap: _agent.cancel,
+          child: const Padding(
+            padding: EdgeInsets.all(10),
+            child: Icon(
+              Icons.stop_circle_rounded,
+              size: 30,
+              color: Colors.black,
+            ),
+          ),
+        )
+      else
+        LeafIconButton(
+          icon: 'send',
+          label: '发送',
+          size: 30,
+          padding: 10,
+          onTap: _send,
+        ),
+    ],
+  );
 
-  String _activeModelLabel() {
-    final binding = _binding;
-    if (binding != null) {
-      for (final option in _models) {
-        if (option.providerId == binding.providerId &&
-            option.modelId == binding.modelId) {
-          return option.label;
-        }
-      }
-      return binding.modelId;
-    }
-    return '选择模型';
-  }
+  bool _selected(LeafModelOption o) =>
+      o.providerId == _agent.binding?.providerId &&
+      o.modelId == _agent.binding?.modelId;
 
-  Widget _button(
-    String icon,
-    String label,
-    VoidCallback onTap, {
-    bool send = false,
-  }) {
+  Widget _option(LeafModelOption o) {
+    final selected = _selected(o);
     return LeafTap(
-      label: label,
-      scale: true,
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.all(send ? 10 : 7.5),
-        child: send && _agent.busy
-            ? const Icon(
-                Icons.stop_circle_rounded,
-                size: 30,
-                color: LeafPrototypeTokens.on,
-              )
-            : leafIcon(icon, size: send ? 30 : 20),
+      selected: selected,
+      radius: 15,
+      background: selected ? LeafStyle.s1 : Colors.transparent,
+      onTap: () async {
+        if (await _agent.selectModel((
+              providerId: o.providerId,
+              modelId: o.modelId,
+            )) &&
+            mounted)
+          widget.onPopup(null);
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(spacing: 10, children: [
+          leafIcon('spark', size: 20),
+          Text(o.label).expanded(),
+          if (selected) leafIcon('check', size: 20),
+        ]),
       ),
     );
   }
+
+  Widget _models(double height) => Container(
+    constraints: BoxConstraints(maxHeight: height),
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      boxShadow: LeafStyle.shadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(5, 0, 5, 15),
+          child: Text(
+            '选择模型',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (_agent.loading && _agent.models.isEmpty)
+          const LinearProgressIndicator(),
+        if (!_agent.loading && _agent.models.isEmpty)
+          const Text('尚未配置模型服务'),
+        for (final o in _agent.models) _option(o),
+        TextButton(
+          onPressed: widget.onConfigureModels,
+          child: const Text('模型设置'),
+        ),
+      ],
+    ).scrolled(padding: const EdgeInsets.fromLTRB(15, 15, 15, 20)),
+  );
 }
 
 class _StatusLine extends StatelessWidget {
   const _StatusLine({required this.message, required this.onToggle});
 
-  final core_proxy.ChatMessage message;
+  final core.ChatMessage message;
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) {
-    final thinking = message.parts
-        .where((part) => part.kind == core_proxy.MessagePartKind.thinking)
-        .length;
-    final calls = message.parts
-        .where((part) => part.kind == core_proxy.MessagePartKind.toolCall)
-        .length;
-    final done = message.completedAt > 0;
-    return DefaultTextStyle.merge(
-      style: const TextStyle(
-        color: LeafPrototypeTokens.on2,
-        fontWeight: FontWeight.w700,
-      ),
-      child: LeafTap(
-        label: '会话状态',
-        onTap: onToggle,
-        child: Row(
-          spacing: 5,
-          children: [
-            const Text('状态'),
-            if (done) const _Badge(icon: 'check'),
-            const Spacer(),
-            const Text('思考'),
-            _Badge(text: '$thinking'),
-            const Text('调用'),
-            _Badge(text: calls.toString().padLeft(2, '0')),
-            leafIcon('chevron', size: 15, color: LeafPrototypeTokens.on),
-          ],
+  Widget build(BuildContext context) => LeafTap(
+    label: '会话状态',
+    onTap: onToggle,
+    child: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      children: [
+        const Text('状态'),
+        if (message.completedAt > 0) const _Badge(check: true),
+        const Text('思考'),
+        _Badge(
+          text:
+              '${message.parts.where((p) => p.kind == core.MessagePartKind.thinking).length}',
         ),
-      ),
-    );
-  }
+        const Text('调用'),
+        _Badge(
+          text:
+              '${message.parts.where((p) => p.kind == core.MessagePartKind.toolCall).length}'
+                  .padLeft(2, '0'),
+        ),
+        leafIcon('chevron', size: 12, color: LeafStyle.on2),
+      ],
+    ).styled(const TextStyle(color: LeafStyle.on2, fontWeight: FontWeight.w700)),
+  );
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({this.text, this.icon});
+  const _Badge({this.text, this.check = false});
 
   final String? text;
-  final String? icon;
+  final bool check;
 
   @override
-  Widget build(BuildContext context) {
-    final label = text;
-    final glyph = icon;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 17),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      decoration: const ShapeDecoration(
-        color: LeafPrototypeTokens.on2,
-        shape: StadiumBorder(),
-      ),
-      alignment: Alignment.center,
-      child: label != null
-          ? Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 17 / 12,
-                color: Colors.white,
-              ),
-            )
-          : leafIcon(glyph!, size: 12, color: Colors.white),
-    );
-  }
-}
-
-class _Foot extends StatelessWidget {
-  const _Foot({required this.message});
-
-  final core_proxy.ChatMessage message;
-
-  @override
-  Widget build(BuildContext context) {
-    final model = message.modelName.trim();
-    final timing = formatCompactTimingStats(message).replaceFirst('◷ ', '');
-    return DefaultTextStyle.merge(
-      style: const TextStyle(
-        color: LeafPrototypeTokens.on3,
-        fontWeight: FontWeight.w400,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(child: Text(model)),
-          Text(timing),
-        ],
-      ),
-    );
-  }
-}
-
-class _Status extends StatelessWidget {
-  const _Status({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return DefaultTextStyle.merge(
-      style: const TextStyle(color: LeafPrototypeTokens.on2),
-      child: Row(
-        spacing: 5,
-        children: [
-          leafIcon('check', size: 12, color: LeafPrototypeTokens.on2),
-          Flexible(
-            child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.error, required this.onDismiss});
-
-  final String error;
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: LeafPrototypeTokens.s1,
-        borderRadius: BorderRadius.circular(LeafPrototypeTokens.rl),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
-        children: [
-          Expanded(
-            child: Text(
-              error,
-              style: const TextStyle(color: LeafPrototypeTokens.error),
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minWidth: check ? 17 : 20, minHeight: 17),
+    padding: EdgeInsets.symmetric(horizontal: check ? 2.5 : 5),
+    decoration: const ShapeDecoration(
+      color: LeafStyle.on2,
+      shape: StadiumBorder(),
+    ),
+    child: check
+        ? leafIcon('check', size: 12, color: Colors.white)
+        : Text(
+            text!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              height: 17 / 12,
             ),
           ),
-          LeafTap(
-            label: '关闭',
-            onTap: onDismiss,
-            child: const Padding(
-              padding: EdgeInsets.all(5),
-              child: Icon(
-                Icons.close_rounded,
-                size: 15,
-                color: LeafPrototypeTokens.on,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModelSheet extends StatelessWidget {
-  const _ModelSheet({
-    required this.models,
-    required this.selected,
-    required this.loading,
-    required this.onSelect,
-    this.onConfigure,
-  });
-
-  final List<({String providerId, String modelId, String label})> models;
-  final core_proxy.FunctionModelBinding? selected;
-  final VoidCallback? onConfigure;
-  final bool loading;
-  final ValueChanged<({String providerId, String modelId})> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: LeafPrototypeTokens.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-          boxShadow: LeafPrototypeTokens.shadow,
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            primary: false,
-            padding: const EdgeInsets.fromLTRB(15, 15, 15, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(5, 0, 5, 15),
-                  child: Text(
-                    '选择模型',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                if (loading && models.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(15),
-                    child: LinearProgressIndicator(),
-                  ),
-                if (!loading && models.isEmpty) const Text('尚未配置模型服务'),
-                for (final option in models) _option(option),
-                TextButton(onPressed: onConfigure, child: const Text('模型设置')),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _option(({String providerId, String modelId, String label}) option) {
-    final active =
-        option.modelId == selected?.modelId &&
-        option.providerId == selected?.providerId;
-    return LeafTap(
-      radius: LeafPrototypeTokens.rl,
-      selected: active,
-      background: active ? LeafPrototypeTokens.s1 : Colors.transparent,
-      hover: LeafPrototypeTokens.s1,
-      onTap: () =>
-          onSelect((providerId: option.providerId, modelId: option.modelId)),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Row(
-          spacing: 10,
-          children: [
-            leafIcon('spark', size: 20),
-            Flexible(
-              child: Text(
-                option.label,
-                style: TextStyle(
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                ),
-              ),
-            ),
-            if (active) leafIcon('check', size: 20),
-          ],
-        ),
-      ),
-    );
-  }
+  );
 }
 
 class _Usage extends StatelessWidget {
   const _Usage({this.summary});
 
-  final core_proxy.ChatInputMenuSummary? summary;
+  final core.ChatInputMenuSummary? summary;
 
   @override
   Widget build(BuildContext context) {
-    final summary = this.summary;
-    final used = summary?.currentWindowSize ?? 0;
-    final limit = summary?.maxContextTokens ?? 0;
+    final used = summary?.currentWindowSize ?? 0,
+        limit = summary?.maxContextTokens ?? 0;
     final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
-    final percent = (ratio * 100).round();
     final breakdown = summary?.breakdown;
-    final legend = <(Color, String, int)>[
-      (
-        LeafPrototypeTokens.systemPrompt,
-        '系统提示词',
-        breakdown?.systemPromptTokens ?? 0,
-      ),
-      (
-        LeafPrototypeTokens.toolResult,
-        '工具结果',
-        breakdown?.toolResultTokens ?? 0,
-      ),
-      (
-        LeafPrototypeTokens.conversation,
-        '会话内容',
-        breakdown?.conversationTokens ?? 0,
-      ),
-      (LeafPrototypeTokens.tool, '工具', breakdown?.toolTokens ?? 0),
-      (LeafPrototypeTokens.file, '文件', breakdown?.fileTokens ?? 0),
-    ];
-    final metrics = <(String, String)>[
+    final metrics = [
       ('上下文窗口', '${_count(used)} / ${_count(limit)}'),
-      ('可用余量', _count(limit > 0 ? (limit - used).clamp(0, limit) : 0)),
+      ('可用余量', _count(max(0, limit - used))),
       (
         '输入输出',
         '${_count(summary?.inputTokenCount ?? 0)} / ${_count(summary?.outputTokenCount ?? 0)}',
@@ -840,156 +663,91 @@ class _Usage extends StatelessWidget {
         '${((summary?.cacheHitRate ?? 0) * 100).toStringAsFixed(1)}% (${_count(summary?.cachedInputTokenCount ?? 0)})',
       ),
     ];
+    final legend = [
+      (LeafStyle.systemPrompt, '系统提示词', breakdown?.systemPromptTokens ?? 0),
+      (LeafStyle.toolResult, '工具结果', breakdown?.toolResultTokens ?? 0),
+      (LeafStyle.conversation, '会话内容', breakdown?.conversationTokens ?? 0),
+      (LeafStyle.tool, '工具', breakdown?.toolTokens ?? 0),
+      (LeafStyle.file, '文件', breakdown?.fileTokens ?? 0),
+    ];
     return Semantics(
       label: '用量详情',
-      container: true,
-      child: DecoratedBox(
+      child: Container(
         decoration: BoxDecoration(
-          color: LeafPrototypeTokens.s1,
+          color: LeafStyle.s1,
           borderRadius: BorderRadius.circular(15),
-          boxShadow: LeafPrototypeTokens.shadow,
+          boxShadow: LeafStyle.shadow,
         ),
-        child: SingleChildScrollView(
-          primary: false,
-          padding: const EdgeInsets.all(15),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(
-              color: LeafPrototypeTokens.on2,
-              height: 1.35,
-            ),
-            child: Column(
-              spacing: 15,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LayoutBuilder(
-                  builder: (context, bounds) {
-                    final gauge = SizedBox.square(
-                      dimension: min(75.0, bounds.maxWidth),
-                      child: CustomPaint(
-                        painter: _Dial(ratio: ratio),
-                        child: Center(
-                          child: Text(
-                            '$percent%',
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                    final rows = Column(
-                      spacing: 5,
-                      children: [
-                        for (final (label, value) in metrics)
-                          Row(
-                            spacing: 5,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(child: Text(label)),
-                              Flexible(
-                                child: Text(
-                                  value,
-                                  textAlign: TextAlign.end,
-                                  style: const TextStyle(
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    );
-                    final narrow =
-                        bounds.maxWidth <
-                        90 + MediaQuery.textScalerOf(context).scale(15) * 12;
-                    if (narrow) {
-                      return Column(spacing: 15, children: [gauge, rows]);
-                    }
-                    return Row(
-                      spacing: 15,
-                      children: [
-                        gauge,
-                        Expanded(child: rows),
-                      ],
-                    );
-                  },
-                ),
-                if (breakdown != null)
-                  Container(
-                    padding: const EdgeInsets.only(top: 15),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: LeafPrototypeTokens.s3),
-                      ),
-                    ),
-                    child: Wrap(
-                      spacing: 5,
-                      runSpacing: 5,
-                      children: [
-                        for (final (color, label, tokens) in legend)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 5,
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              Text('$label ${_count(tokens)}'),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+        child: Column(spacing: 15, children: [
+          LayoutBuilder(
+            builder: (_, bounds) {
+              final gauge = _gauge(ratio, min(75, bounds.maxWidth));
+              final rows = Column(
+                spacing: 5,
+                children: [for (final (l, v) in metrics) _metric(l, v)],
+              );
+              return bounds.maxWidth < 315
+                  ? Column(spacing: 15, children: [gauge, rows])
+                  : Row(spacing: 15, children: [gauge, rows.expanded()]);
+            },
           ),
-        ),
+          if (breakdown != null)
+            Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [for (final (c, l, n) in legend) _legend(c, l, n)],
+            )
+                .padded(const EdgeInsets.only(top: 15))
+                .decorated(const BoxDecoration(
+                  border: Border(top: BorderSide(color: LeafStyle.s3)),
+                )),
+        ]).scrolled(padding: const EdgeInsets.all(15)),
       ),
     );
   }
 
-  static String _count(int value) {
-    if (value >= 1000000)
-      return _trim((value / 1000000).toStringAsFixed(1)) + 'M';
-    if (value >= 1000) return _trim((value / 1000).toStringAsFixed(1)) + 'k';
-    return '$value';
-  }
+  Widget _gauge(double ratio, double size) => Stack(
+    alignment: Alignment.center,
+    fit: StackFit.expand,
+    children: [
+      CircularProgressIndicator(
+        value: ratio,
+        strokeWidth: 7.5,
+        strokeCap: StrokeCap.round,
+        color: Colors.black,
+        backgroundColor: LeafStyle.s3,
+      ).padded(const EdgeInsets.all(7.5)),
+      Text(
+        '${(ratio * 100).round()}%',
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ).centered(),
+    ],
+  ).constrained(BoxConstraints.tightFor(width: size, height: size));
 
-  static String _trim(String text) =>
-      text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
-}
+  Widget _metric(String label, String value) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    spacing: 5,
+    children: [
+      Flexible(
+        child: Text(label, style: const TextStyle(color: LeafStyle.on2)),
+      ),
+      Flexible(child: Text(value, textAlign: TextAlign.end)),
+    ],
+  );
 
-class _Dial extends CustomPainter {
-  const _Dial({required this.ratio});
+  Widget _legend(Color color, String label, int count) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 5,
+    children: [
+      Icon(Icons.circle, size: 10, color: color),
+      Text(
+        '$label ${_count(count)}',
+        style: const TextStyle(color: LeafStyle.on2),
+      ),
+    ],
+  );
 
-  final double ratio;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide * 0.4;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = radius / 4
-      ..strokeCap = StrokeCap.round
-      ..color = LeafPrototypeTokens.s3;
-    canvas.drawCircle(center, radius, paint);
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -pi / 2,
-      2 * pi * ratio,
-      false,
-      paint..color = LeafPrototypeTokens.on,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Dial oldDelegate) => oldDelegate.ratio != ratio;
+  static String _count(int value) => value < 1000
+      ? '$value'
+      : '${(value / (value < 1000000 ? 1000 : 1000000)).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '')}${value < 1000000 ? 'k' : 'M'}';
 }

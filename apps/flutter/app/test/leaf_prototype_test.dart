@@ -12,7 +12,7 @@ import 'package:operit2/ui/features/chat/viewmodel/ChatViewModel.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeDrawer.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeHost.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeSettings.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeTokens.dart';
+import 'package:operit2/ui/prototype/LeafStyle.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeWorkspace.dart';
 import 'package:operit2/ui/agent/LeafAgentSession.dart';
 import 'package:operit2/ui/agent/LeafAgentModels.dart';
@@ -300,6 +300,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       case 'setModelForFunction':
         boundModel = (request.args as Map)['modelId'] as String;
         return encodeCoreLink({'Ok': null});
+      case 'dispatchChatInputChanged':
       case 'setChatModelBinding':
       case 'mutateWorkspaceFile':
         return encodeCoreLink({'Ok': null});
@@ -357,6 +358,8 @@ class _ChatContractBridge extends OperitRuntimeBridge {
               field: true,
           },
         });
+      case 'listTerminalSessions':
+        return encodeCoreLink({'Ok': <Object?>[]});
       case 'attachments':
         return encodeCoreLink({'Ok': <Object?>[]});
       case 'switchChat':
@@ -406,43 +409,9 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     }
   }
 
-  CoreEvent _event(
-    CoreWatchRequest request,
-    Object? value, [
-    Map<String, Object?>? deltas,
-  ]) {
-    if (deltas == null) {
-      return CoreEvent.raw(
-        requestId: request.requestId,
-        target: request.target,
-        propertyName: request.propertyName,
-        kind: 'Snapshot',
-        valueBytes: encodeCoreLink(value),
-        decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
-      );
-    }
-    final next = value is Map ? value.cast<String, Object?>() : null;
-    if (next == null) {
-      return CoreEvent.raw(
-        requestId: request.requestId,
-        target: request.target,
-        propertyName: request.propertyName,
-        kind: 'Snapshot',
-        valueBytes: encodeCoreLink(value),
-        decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
-      );
-    }
-    final first = deltas.isEmpty;
-    deltas['value'] = next;
-    return CoreEvent.raw(
-      requestId: request.requestId,
-      target: request.target,
-      propertyName: request.propertyName,
-      kind: first ? 'Snapshot' : 'Changed',
-      valueBytes: encodeCoreLink(next),
-      decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
-    );
-  }
+  CoreEvent _event(CoreWatchRequest request, Object? value, [Map<String, Object?>? deltas]) => CoreEvent.raw(
+    requestId: request.requestId, target: request.target, propertyName: request.propertyName, kind: 'Snapshot', valueBytes: encodeCoreLink(value), decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
+  );
 
   void publishMessage({String text = '真实回复'}) {
     _snapshot = [
@@ -642,7 +611,8 @@ void main() {
     expect(find.byType(LeafPrototypeSettings), findsOneWidget);
     await tester.tap(find.text('关于软件'));
     await tester.pumpAndSettle();
-    expect(find.text('关于软件 由 Core 配置提供'), findsOneWidget);
+    expect(find.text('Operit Leaf'), findsOneWidget);
+    expect(find.textContaining('由 Core 配置提供'), findsNothing);
     await tester.tap(_control('返回'));
     await tester.pumpAndSettle();
     expect(find.text('外观交互'), findsOneWidget);
@@ -661,6 +631,9 @@ void main() {
     expect(find.text('.operit'), findsOneWidget);
     expect(find.text('notes.md'), findsOneWidget);
     await tester.tap(_control('新建文件夹'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '新目录');
+    await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
     expect(
       bridge.calls.any((call) => call.methodName == 'mutateWorkspaceFile'),
@@ -681,7 +654,7 @@ void main() {
     expect(find.text('未绑定工作区'), findsOneWidget);
     bridge.select(_ChatContractBridge.chatId);
     await tester.pumpAndSettle();
-    expect(find.text('.operit'), findsOneWidget);
+    expect(find.text('.operit'), findsNothing);
     bridge.listGate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('notes.md'), findsOneWidget);

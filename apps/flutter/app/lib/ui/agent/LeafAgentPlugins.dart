@@ -46,7 +46,7 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
       children: [
         if (_catalog.loading) const LinearProgressIndicator(),
         if (_error ?? _catalog.error case final error?)
-          Text(error, style: const TextStyle(color: LeafPrototypeTokens.error)),
+          Text(error, style: const TextStyle(color: LeafStyle.error)),
         const Text('仅已启用的扩展会交由 Core 使用；启用不等于授予系统权限。'),
         if (_catalog.snapshot case final snapshot?) ...[
           if (snapshot.installed.isEmpty)

@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:operit_folder_access/operit_folder_access.dart';
 
 import '../../core/application/CoreApplicationService.dart';
+import '../../core/backup/ChatBackupService.dart';
+import 'LeafSettingsContent.dart';
 import '../../core/host/ComposeWebViewControllerBridge.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/runtime/RuntimeBootstrapManager.dart';
+import '../../core/host/browser/RuntimeBrowserOwnerHost.dart';
 import '../common/AppPeerDialogHost.dart';
 import '../features/onboarding/OnboardingAgreement.dart';
 import '../features/packages/screens/ToolPkgComposeDslWebView.dart';
@@ -25,7 +29,7 @@ class LeafAgentBootstrap extends StatefulWidget {
   State<LeafAgentBootstrap> createState() => _LeafAgentBootstrapState();
 }
 
-class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
+class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> with WidgetsBindingObserver {
   final _runtime = RuntimeBootstrapManager.instance;
   final _runtimeRoot = TextEditingController();
   final _workspaceRoot = TextEditingController();
@@ -42,6 +46,7 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _identity = _runtime.activeIdentity.id;
     _runtime.addListener(_runtimeChanged);
     _serviceError = CoreApplicationService.instance
@@ -60,6 +65,7 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _epoch++;
     _runtime.removeListener(_runtimeChanged);
     _startupErrors?.cancel();
@@ -67,6 +73,11 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
     _runtimeRoot.dispose();
     _workspaceRoot.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_ready && state == AppLifecycleState.resumed) unawaited(ChatBackupService.instance.checkAndBackup());
   }
 
   void _runtimeChanged() {
@@ -100,6 +111,10 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
         if (!mounted || epoch != _epoch) return;
         _accepted = version == OnboardingAgreement.version;
         _ready = _accepted;
+        if (_ready) {
+          await LeafSettingsContent.loadScale(widget.clients);
+          unawaited(ChatBackupService.instance.checkAndBackup());
+        }
       } else {
         final paths = await _runtime.localRuntimeStorageDefaultPaths();
         if (!mounted || epoch != _epoch) return;
@@ -172,16 +187,15 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
   @override
   Widget build(BuildContext context) {
     if (_ready) {
-      return AppPeerDialogHost(
-        key: ValueKey(_identity),
-        clients: widget.clients,
-        enabled: true,
-        child: Column(
-          children: [
-            if (_serviceError case final String error)
-              SafeArea(
-                bottom: false,
-                child: MaterialBanner(
+      return RuntimeBrowserOwnerHost(
+        child: LocalDirectoryPickerHost(stringsFor: localDirectoryPickerCopy, child: AppPeerDialogHost(
+          key: ValueKey(_identity),
+          clients: widget.clients,
+          enabled: true,
+          child: Column(
+            children: [
+              if (_serviceError case final String error)
+                MaterialBanner(
                   content: Text('运行服务异常：$error'),
                   actions: [
                     TextButton(
@@ -189,74 +203,72 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
                       child: const Text('关闭'),
                     ),
                   ],
-                ),
-              ),
-            Expanded(child: widget.child),
-          ],
-        ),
+                ).safe(bottom: false),
+              (widget.child).expanded(),
+            ],
+          ),
+        )),
       );
     }
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(25),
-          children: [
-            const Text(
-              '启用 Agent',
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+      body: ListView(
+        padding: const EdgeInsets.all(25),
+        children: [
+          const Text(
+            '启用 Agent',
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 15),
+            child: Text(
+              '模型负责规划，Core 负责执行。工具使用遵循权限设置，敏感操作需确认。',
+              style: TextStyle(color: LeafStyle.on2),
+            ),
+          ),
+          if (_busy) const LinearProgressIndicator(),
+          if (!_runtime.runtimeConfigured) ...[
+            TextField(
+              controller: _runtimeRoot,
+              enabled: !_busy,
+              decoration: const InputDecoration(labelText: '运行目录'),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: _workspaceRoot,
+              enabled: !_busy,
+              decoration: const InputDecoration(labelText: '工作目录'),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 15),
-              child: Text(
-                '模型负责规划，Core 负责执行。工具使用遵循权限设置，敏感操作需确认。',
-                style: TextStyle(color: LeafPrototypeTokens.on2),
-              ),
+              child: Text('请使用不同目录。只在确认后初始化本机运行环境。'),
             ),
-            if (_busy) const LinearProgressIndicator(),
-            if (!_runtime.runtimeConfigured) ...[
-              TextField(
-                controller: _runtimeRoot,
-                enabled: !_busy,
-                decoration: const InputDecoration(labelText: '运行目录'),
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: _workspaceRoot,
-                enabled: !_busy,
-                decoration: const InputDecoration(labelText: '工作目录'),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 15),
-                child: Text('请使用不同目录。只在确认后初始化本机运行环境。'),
-              ),
-            ],
-            TextButton(onPressed: _agreement, child: const Text('阅读用户协议')),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('已阅读并同意用户协议'),
-              value: _accepted,
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _accepted = value == true),
-            ),
-            if (_error case final String error)
-              SelectableText(
-                error,
-                style: const TextStyle(color: LeafPrototypeTokens.error),
-              ),
-            const SizedBox(height: 15),
-            FilledButton(
-              onPressed: !_busy && _accepted ? _confirm : null,
-              child: const Text('确认启用'),
-            ),
-            if (_error != null)
-              TextButton(
-                onPressed: _busy ? null : _load,
-                child: const Text('重新加载'),
-              ),
           ],
-        ),
-      ),
+          TextButton(onPressed: _agreement, child: const Text('阅读用户协议')),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('已阅读并同意用户协议'),
+            value: _accepted,
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _accepted = value == true),
+          ),
+          if (_error case final String error)
+            SelectableText(
+              error,
+              style: const TextStyle(color: LeafStyle.error),
+            ),
+          const SizedBox(height: 15),
+          FilledButton(
+            onPressed: !_busy && _accepted ? _confirm : null,
+            child: const Text('确认启用'),
+          ),
+          if (_error != null)
+            TextButton(
+              onPressed: _busy ? null : _load,
+              child: const Text('重新加载'),
+            ),
+        ],
+      ).safe(),
     );
   }
 }

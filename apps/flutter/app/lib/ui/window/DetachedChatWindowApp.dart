@@ -5,9 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../core/logging/ClientLogger.dart';
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
-import '../features/chat/screens/AIChatScreen.dart';
+import '../prototype/LeafPrototypeHost.dart';
 import '../features/chat/viewmodel/ChatViewModel.dart';
-import '../theme/OperitTheme.dart';
 import 'OperitWindowArguments.dart';
 
 class DetachedChatWindowApp extends StatefulWidget {
@@ -75,36 +74,7 @@ class _DetachedChatWindowAppState extends State<DetachedChatWindowApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return OperitTheme(
-      initialThemePreferenceSnapshot: widget.arguments.themePreferenceSnapshot,
-      initialThemeIsReady: true,
-      hostInteractionHostsEnabled: false,
-      unconfiguredChildEnabled: true,
-      child: Scaffold(
-        // Desktop windows do not need to reserve space for an on-screen
-        // keyboard; large macOS view insets would otherwise collapse chat to
-        // the app-bar height while the editor owns focus.
-        resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          leading: const SizedBox.shrink(),
-          leadingWidth: 48,
-          titleSpacing: 8,
-          title: Text(widget.arguments.title),
-        ),
-        body: SizedBox.expand(child: _body()),
-      ),
-    );
-  }
-
-  Widget _body() {
-    final error = _error;
-    if (error != null) {
-      return Center(child: SelectableText(error.toString()));
-    }
-    if (!_ready) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    return AIChatEmbed(viewModel: _chatViewModel);
-  }
+  Widget build(BuildContext context) => _ready
+      ? LeafPrototypeHost(viewModel: _chatViewModel)
+      : MaterialApp(home: Scaffold(backgroundColor: Colors.white, body: Center(child: _error == null ? const CircularProgressIndicator(color: Colors.black) : SelectableText('$_error'))));
 }

@@ -238,7 +238,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
         if (_error != null)
           SelectableText(
             _error!,
-            style: const TextStyle(color: LeafPrototypeTokens.error),
+            style: const TextStyle(color: LeafStyle.error),
           ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -270,13 +270,10 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
           l10n.settingsToolsFullAccessDescription,
         ),
         if (host != null) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            child: Text(
-              host.displayName,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-          ),
+          Text(
+            host.displayName,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ).padded(const EdgeInsets.symmetric(vertical: 15)),
           for (final requirement in host.onboardingRequirements)
             _permission(requirement),
         ],

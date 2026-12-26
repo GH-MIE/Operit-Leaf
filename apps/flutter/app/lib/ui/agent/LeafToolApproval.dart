@@ -44,7 +44,7 @@ class _LeafToolApprovalState extends State<LeafToolApproval> {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: LeafPrototypeTokens.s1,
+      color: LeafStyle.s1,
       borderRadius: BorderRadius.circular(15),
     ),
     child: Column(
@@ -65,10 +65,7 @@ class _LeafToolApprovalState extends State<LeafToolApproval> {
             if (!parameter.name.startsWith('__operit_package_'))
               SelectableText('${parameter.name}: ${parameter.value}'),
         if (_error != null)
-          Text(
-            _error!,
-            style: const TextStyle(color: LeafPrototypeTokens.error),
-          ),
+          Text(_error!, style: const TextStyle(color: LeafStyle.error)),
         if (_busy) const LinearProgressIndicator(),
         Wrap(
           spacing: 5,

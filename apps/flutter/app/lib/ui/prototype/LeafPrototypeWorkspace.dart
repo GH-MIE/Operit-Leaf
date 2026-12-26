@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
+import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
+import '../features/chat/viewmodel/ChatViewModel.dart';
+import 'LeafBrowser.dart';
+import 'LeafTerminal.dart';
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeWorkspace extends StatefulWidget {
@@ -10,31 +13,32 @@ class LeafPrototypeWorkspace extends StatefulWidget {
     required this.active,
     required this.workspaceBound,
     required this.files,
+    this.folder = '',
     this.error,
+    this.viewModel,
     required this.onOpenFolder,
     required this.onOpenFile,
     required this.onCreateFile,
     required this.onCreateFolder,
     required this.onRefresh,
   });
-
-  final bool active;
-  final bool workspaceBound;
-  final List<({core_proxy.WorkspaceFileEntry entry, int depth})> files;
+  final bool active, workspaceBound;
+  final List<({core.WorkspaceFileEntry entry, int depth})> files;
+  final String folder;
   final String? error;
-  final ValueChanged<String> onOpenFolder;
-  final ValueChanged<String> onOpenFile;
-  final VoidCallback onCreateFile;
-  final VoidCallback onCreateFolder;
-  final VoidCallback onRefresh;
+  final ChatViewModel? viewModel;
+  final ValueChanged<String> onOpenFolder, onOpenFile;
+  final VoidCallback onCreateFile, onCreateFolder, onRefresh;
 
   @override
-  State<LeafPrototypeWorkspace> createState() => _LeafPrototypeWorkspaceState();
+  State<LeafPrototypeWorkspace> createState() => _WorkspaceState();
 }
 
-class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
+class _WorkspaceState extends State<LeafPrototypeWorkspace> {
   static const _tabs = ['文件', '浏览', '终端'];
+  final _visited = <int>{0};
   int _tab = 0;
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {
@@ -44,222 +48,187 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
           .copyWith(
             statusBarColor: Colors.transparent,
             systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarIconBrightness: dark
-                ? Brightness.light
-                : Brightness.dark,
           ),
       child: ColoredBox(
-        color: dark ? LeafPrototypeTokens.on : LeafPrototypeTokens.surface,
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 5,
-                ),
-                child: Row(
-                  spacing: 5,
-                  children: [for (var i = 0; i < 3; i++) _tabButton(i, dark)],
-                ),
-              ),
-              Expanded(
-                child: switch (_tab) {
-                  0 => _files(),
-                  1 => _placeholder('浏览暂未开放'),
-                  _ => const Padding(
-                    padding: EdgeInsets.all(15),
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: _TerminalLine(text: '终端暂未开放', prompt: false),
+        color: dark ? Colors.black : Colors.white,
+        child: Column(
+          children: [
+            Row(
+              spacing: 5,
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  LeafTap(
+                    key: ValueKey('leaf-work-tab-${_tabs[i]}'),
+                    selected: _tab == i,
+                    background: _tab == i
+                        ? (dark ? LeafStyle.terminalTabOn : LeafStyle.s2)
+                        : Colors.transparent,
+                    hover: dark ? LeafStyle.terminalTabHover : LeafStyle.hover,
+                    onTap: () => setState(() {
+                      _tab = i;
+                      _visited.add(i);
+                    }),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _tabs[i],
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: _tab == i
+                              ? (dark ? Colors.white : Colors.black)
+                              : (dark
+                                    ? LeafStyle.terminalTabIdle
+                                    : LeafStyle.on2),
+                        ),
+                      ),
                     ),
                   ),
-                },
-              ),
-            ],
-          ),
-        ),
+              ],
+            ).padded(const EdgeInsets.symmetric(horizontal: 15, vertical: 5)),
+            IndexedStack(
+              index: _tab,
+              sizing: StackFit.expand,
+              children: [
+                _files(),
+                if (_visited.contains(1))
+                  LeafBrowser(active: widget.active && _tab == 1)
+                else
+                  const SizedBox.shrink(),
+                if (_visited.contains(2) && widget.viewModel != null)
+                  TickerMode(
+                    enabled: widget.active && _tab == 2,
+                    child: LeafTerminal(clients: widget.viewModel!.clients),
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            ).expanded(),
+          ],
+        ).safe(),
       ),
     );
   }
 
-  Widget _tabButton(int index, bool dark) {
-    final on = _tab == index;
-    final fill = dark
-        ? LeafPrototypeTokens.terminalTabOn
-        : LeafPrototypeTokens.s2;
-    return LeafTap(
-      key: ValueKey('leaf-work-tab-${_tabs[index]}'),
-      selected: on,
-      background: on ? fill : Colors.transparent,
-      hover: on
-          ? fill
-          : dark
-          ? LeafPrototypeTokens.terminalTabHover
-          : LeafPrototypeTokens.hover,
-      onTap: () => setState(() => _tab = index),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: AnimatedDefaultTextStyle(
-            duration: LeafPrototypeTokens.motion200,
-            curve: LeafPrototypeTokens.motionCurve,
-            style: DefaultTextStyle.of(context).style.copyWith(
-              color: on
-                  ? (dark
-                        ? LeafPrototypeTokens.surface
-                        : LeafPrototypeTokens.on)
-                  : (dark
-                        ? LeafPrototypeTokens.terminalTabIdle
-                        : LeafPrototypeTokens.on2),
-              fontWeight: FontWeight.w700,
-            ),
-            child: Text(_tabs[index], maxLines: 1),
+  Widget _files() => Column(
+    children: [
+      Row(
+        spacing: 5,
+        children: [
+          LeafIconButton(
+            icon: 'arrow-back',
+            label: '返回上级',
+            padding: 12.5,
+            onTap: () {
+              final parts = widget.folder.split('/')..removeLast();
+              widget.onOpenFolder(parts.join('/'));
+            },
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _iconButton(String icon, String label, {VoidCallback? onTap}) =>
-      LeafTap(
-        label: label,
-        scale: true,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12.5),
-          child: leafIcon(icon, size: 20),
-        ),
-      );
-
-  Widget _placeholder(String text) => Center(
-    child: Text(text, style: TextStyle(color: LeafPrototypeTokens.on2)),
-  );
-
-  Widget _files() {
-    final rows = widget.files;
-    final empty = !widget.workspaceBound
-        ? '未绑定工作区'
-        : rows.isEmpty
-        ? '空文件夹'
-        : null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: Row(
-            spacing: 5,
-            children: [
-              _iconButton(
-                'arrow-back',
-                '返回上级',
-                onTap: () => widget.onOpenFolder(''),
-              ),
-              _iconButton('refresh', '刷新', onTap: widget.onRefresh),
-              const Spacer(),
-              _iconButton('note-add', '新建文件', onTap: widget.onCreateFile),
-              _iconButton('new-folder', '新建文件夹', onTap: widget.onCreateFolder),
-            ],
+          const Spacer(),
+          LeafIconButton(
+            icon: 'note-add',
+            label: '新建文件',
+            padding: 12.5,
+            onTap: widget.onCreateFile,
           ),
-        ),
-        if (widget.error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(15, 5, 15, 0),
-            child: Text(
-              widget.error!,
-              style: const TextStyle(color: LeafPrototypeTokens.error),
-            ),
+          LeafIconButton(
+            icon: 'new-folder',
+            label: '新建文件夹',
+            padding: 12.5,
+            onTap: widget.onCreateFolder,
           ),
-        if (empty != null)
-          Expanded(child: _placeholder(empty))
-        else
-          Expanded(
-            child: ListView.builder(
-              primary: false,
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              itemCount: rows.length,
-              itemBuilder: (_, index) => _entry(rows[index]),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _entry(({core_proxy.WorkspaceFileEntry entry, int depth}) row) {
-    final entry = row.entry;
-    final directory = entry.isDirectory;
-    final indent = 15.0 + (row.depth > 0 ? 20.0 * row.depth : 0);
-    return LeafTap(
-      radius: 0,
-      hover: LeafPrototypeTokens.s1,
-      onTap: () => directory
-          ? widget.onOpenFolder(entry.relativePath)
-          : widget.onOpenFile(entry.relativePath),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
-        padding: EdgeInsets.only(
-          left: directory ? indent : indent + 20,
-          right: 15,
-        ),
-        decoration: directory
-            ? null
-            : const BoxDecoration(
-                border: Border(left: BorderSide(color: LeafPrototypeTokens.s3)),
-              ),
-        child: Row(
-          spacing: 10,
+        ],
+      ).padded(const EdgeInsets.symmetric(horizontal: 15)),
+      if (widget.error case final error?)
+        SelectableText(
+          error,
+          style: const TextStyle(color: LeafStyle.error),
+        ).padded(const EdgeInsets.all(15)),
+      RefreshIndicator(
+        onRefresh: () async => widget.onRefresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 5),
           children: [
-            if (directory)
-              leafIcon('expand-more', size: 15, color: LeafPrototypeTokens.on3),
-            leafIcon(
-              directory ? 'folder' : 'note-add',
-              size: 20,
-              color: directory
-                  ? LeafPrototypeTokens.folderGlyph
-                  : LeafPrototypeTokens.fileGlyph,
-            ),
-            Expanded(
-              child: Text(
-                entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            LeafTap(
+              radius: 0,
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 50),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    RotatedBox(
+                      quarterTurns: _expanded ? 0 : 3,
+                      child: leafIcon(
+                        'expand-more',
+                        size: 15,
+                        color: LeafStyle.on3,
+                      ),
+                    ),
+                    leafIcon('folder', size: 20, color: LeafStyle.folderGlyph),
+                    Text(
+                      widget.folder.isEmpty
+                          ? '其他'
+                          : widget.folder.split('/').last,
+                    ).expanded(),
+                  ],
+                ),
               ),
             ),
+            if (!widget.workspaceBound)
+              const Padding(
+                padding: EdgeInsets.all(15),
+                child: Text('未绑定工作区', style: TextStyle(color: LeafStyle.on2)),
+              )
+            else if (_expanded && widget.files.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(15),
+                child: Text('空文件夹', style: TextStyle(color: LeafStyle.on2)),
+              ),
+            if (_expanded)
+              for (final row in widget.files) _entry(row.entry),
           ],
         ),
+      ).expanded(),
+    ],
+  );
+
+  Widget _entry(core.WorkspaceFileEntry entry) => LeafTap(
+    radius: 0,
+    hover: LeafStyle.s1,
+    onTap: () => entry.isDirectory
+        ? widget.onOpenFolder(entry.relativePath)
+        : widget.onOpenFile(entry.relativePath),
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 50),
+      padding: EdgeInsets.only(left: entry.isDirectory ? 15 : 35, right: 15),
+      decoration: entry.isDirectory
+          ? null
+          : const BoxDecoration(
+              border: Border(left: BorderSide(color: LeafStyle.s3)),
+            ),
+      child: Row(
+        spacing: 10,
+        children: [
+          if (entry.isDirectory)
+            leafIcon('expand-more', size: 15, color: LeafStyle.on3),
+          leafIcon(
+            entry.isDirectory ? 'folder' : 'note-add',
+            size: 20,
+            color: entry.isDirectory
+                ? LeafStyle.folderGlyph
+                : LeafStyle.fileGlyph,
+          ),
+          Text(
+            entry.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ).expanded(),
+        ],
       ),
-    );
-  }
-}
-
-class _TerminalLine extends StatelessWidget {
-  const _TerminalLine({required this.text, required this.prompt});
-
-  final String text;
-  final bool prompt;
-
-  @override
-  Widget build(BuildContext context) => DefaultTextStyle.merge(
-    style: const TextStyle(
-      fontFamily: 'monospace',
-      fontFamilyFallback: ['Menlo', 'Consolas'],
-      height: 1.5,
-      color: LeafPrototypeTokens.surface,
-    ),
-    child: Row(
-      spacing: 5,
-      children: [
-        Text(
-          prompt ? '➜' : ' ',
-          style: const TextStyle(color: LeafPrototypeTokens.terminalPrompt),
-        ),
-        Flexible(child: Text(text)),
-      ],
     ),
   );
 }

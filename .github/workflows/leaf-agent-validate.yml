@@ -2,7 +2,7 @@ name: Leaf Agent Validate
 
 on:
   push:
-    branches: [leaf-agent-validate-20261226]
+    branches: [leaf-style-validate-20261227]
   workflow_dispatch:
 
 permissions:
@@ -66,17 +66,17 @@ jobs:
           from common import prepare_plugin_assets
           prepare_plugin_assets(flutter_assets=True)
           PYTHON
-      - name: Size gate
-        run: python3 tools/check_leaf_size.py
       - name: Pub get
         working-directory: apps/flutter/app
         run: flutter pub get --enforce-lockfile
       - name: Analyze
         working-directory: apps/flutter/app
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/ui/main/OperitApp.dart lib/ui/window/DetachedChatWindowApp.dart lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart
       - name: Tests
         working-directory: apps/flutter/app
-        run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
+        run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/leaf_style_test.dart test/about_operit_screen_test.dart
+      - name: Size gate
+        run: python3 tools/check_leaf_size.py
       - uses: actions/cache/save@v4
         if: always() && steps.environment-cache.outputs.cache-hit != 'true'
         with:

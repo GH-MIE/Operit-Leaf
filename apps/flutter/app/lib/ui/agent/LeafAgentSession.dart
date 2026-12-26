@@ -291,6 +291,39 @@ class LeafAgentSession extends ChangeNotifier {
     }
   }
 
+  Future<String?> prepareChat() async {
+    if (_disposed || busy || !_selectionReady) return null;
+    if (chatId != null) return chatId;
+    final ticket = Object();
+    _submission = _creatingFor = ticket;
+    sending = true;
+    _notify();
+    try {
+      final id = await viewModel.chatCore.createNewChat(
+        setAsCurrentChat: true,
+        sourceChatId: null,
+        parentChatId: null,
+        workspaceId: null,
+        input: null,
+      );
+      if (_disposed || !identical(ticket, _submission)) return null;
+      if (id == null) throw StateError('无法创建会话');
+      if (chatId != null && chatId != id) return null;
+      _select(id, preserveSubmission: true);
+      return id;
+    } catch (value) {
+      if (identical(ticket, _submission)) _fail(value);
+      return null;
+    } finally {
+      if (identical(ticket, _creatingFor)) _creatingFor = null;
+      if (identical(ticket, _submission)) {
+        _submission = null;
+        sending = false;
+        _notify();
+      }
+    }
+  }
+
   Future<void> cancel() async {
     if (_disposed || canceling) return;
     final id = chatId, revision = _revision;

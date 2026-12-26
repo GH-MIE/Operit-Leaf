@@ -263,10 +263,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
     children: [
       if (_busy) const LinearProgressIndicator(),
       if (_error != null)
-        SelectableText(
-          _error!,
-          style: const TextStyle(color: LeafPrototypeTokens.error),
-        ),
+        SelectableText(_error!, style: const TextStyle(color: LeafStyle.error)),
       if (_message != null) SelectableText(_message!),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -314,7 +311,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
           _field('API Endpoint', _endpoint),
           Row(
             children: [
-              Expanded(child: _field('API Key · 留空保留原值', _key, secret: true)),
+              _field('API Key · 留空保留原值', _key, secret: true).expanded(),
               IconButton(
                 onPressed: () => setState(() => _reveal = !_reveal),
                 icon: Icon(_reveal ? Icons.visibility_off : Icons.visibility),

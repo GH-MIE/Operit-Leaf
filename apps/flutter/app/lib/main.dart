@@ -23,7 +23,6 @@ import 'core/host/HostInteractionProfile.dart';
 import 'core/runtime/RuntimeBootstrapManager.dart';
 import 'ui/features/packages/screens/GitHubOAuthLoginCallback.dart';
 import 'ui/prototype/LeafPrototypeHost.dart';
-import 'ui/main/OperitApp.dart';
 import 'ui/window/DetachedChatWindowApp.dart';
 import 'ui/window/DesktopWidgetWindowApp.dart';
 import 'ui/window/FloatingWindowApp.dart';
@@ -32,7 +31,7 @@ import 'ui/window/OperitWindowPlatform.dart';
 
 const String _appStartupLogTag = 'AppStartup';
 
-/// Runs the application startup sequence with structured diagnostics.
+void _startupLog(String message) => ClientLogger.v(message, tag: _appStartupLogTag, verboseLevel: VerboseLevel.level1);
 void main(List<String> arguments) async {
   late Zone startupZone;
   var applicationStarted = false;
@@ -74,57 +73,29 @@ void main(List<String> arguments) async {
       await ClientLogger.initialize();
       FloatingWindows.onDiagnostic = (message) =>
           ClientLogger.i(message, tag: 'FloatingWindows');
-      ClientLogger.v(
-        'widgets binding initialized elapsedMs=$bindingElapsedMs',
-        tag: _appStartupLogTag,
-        verboseLevel: VerboseLevel.level1,
-      );
-      ClientLogger.v(
-        'client logger initialized elapsedMs=${loggerStopwatch.elapsedMilliseconds}',
-        tag: _appStartupLogTag,
-        verboseLevel: VerboseLevel.level1,
-      );
+      _startupLog('widgets binding initialized elapsedMs=$bindingElapsedMs');
+      _startupLog('client logger initialized elapsedMs=${loggerStopwatch.elapsedMilliseconds}');
       final hooksStopwatch = Stopwatch()..start();
       _installClientLogHooks();
-      ClientLogger.v(
-        'client log hooks installed elapsedMs=${hooksStopwatch.elapsedMilliseconds}',
-        tag: _appStartupLogTag,
-        verboseLevel: VerboseLevel.level1,
-      );
+      _startupLog('client log hooks installed elapsedMs=${hooksStopwatch.elapsedMilliseconds}');
       final startsDetachedChatWindow =
           _startsDetachedChatWindow(arguments) ||
           FloatingWindows.parseLaunch(arguments) != null ||
           DesktopWidgets.parseLaunch(arguments) != null;
       if (startsDetachedChatWindow) {
-        ClientLogger.v(
-          'skip process-owned startup for detached chat window',
-          tag: _appStartupLogTag,
-          verboseLevel: VerboseLevel.level1,
-        );
+        _startupLog('skip process-owned startup for detached chat window');
         await RuntimeBootstrapManager.instance.initializeForDetachedWindow();
-        ClientLogger.v(
-          'detached runtime bootstrap state loaded',
-          tag: _appStartupLogTag,
-          verboseLevel: VerboseLevel.level1,
-        );
+        _startupLog('detached runtime bootstrap state loaded');
       } else {
         NotificationActivationService.instance.initialize(arguments);
         IncomingAttachmentService.instance.initialize();
         final runtimeStopwatch = Stopwatch()..start();
         await RuntimeBootstrapManager.instance.initialize();
-        ClientLogger.v(
-          'runtime bootstrap initialized elapsedMs=${runtimeStopwatch.elapsedMilliseconds}',
-          tag: _appStartupLogTag,
-          verboseLevel: VerboseLevel.level1,
-        );
+        _startupLog('runtime bootstrap initialized elapsedMs=${runtimeStopwatch.elapsedMilliseconds}');
       }
       final glassStopwatch = Stopwatch()..start();
       await prepareLiquidGlass();
-      ClientLogger.v(
-        'liquid glass initialized elapsedMs=${glassStopwatch.elapsedMilliseconds}',
-        tag: _appStartupLogTag,
-        verboseLevel: VerboseLevel.level1,
-      );
+      _startupLog('liquid glass initialized elapsedMs=${glassStopwatch.elapsedMilliseconds}');
       await FloatingWindows.run(
         arguments: arguments,
         windowBuilder: (launch) {
@@ -144,15 +115,9 @@ void main(List<String> arguments) async {
             application: () async {
               final windowStopwatch = Stopwatch()..start();
               final windowArguments = await readOperitWindowArguments();
-              ClientLogger.v(
-                'window arguments read type=${windowArguments.runtimeType} elapsedMs=${windowStopwatch.elapsedMilliseconds}',
-                tag: _appStartupLogTag,
-                verboseLevel: VerboseLevel.level1,
-              );
+              _startupLog('window arguments read type=${windowArguments.runtimeType} elapsedMs=${windowStopwatch.elapsedMilliseconds}');
               switch (windowArguments) {
                 case MainWindowArguments():
-                  // Only the main window owns Android's Activity platform handler.
-                  // Overlay engines cannot complete SystemChrome requests.
                   await SystemChrome.setEnabledSystemUIMode(
                     SystemUiMode.edgeToEdge,
                   );
@@ -169,11 +134,7 @@ void main(List<String> arguments) async {
                   CoreApplicationService.instance.initialize(
                     ownsRuntime: !clientOnly,
                   );
-                  ClientLogger.v(
-                    'core application initialize dispatched elapsedMs=${coreStopwatch.elapsedMilliseconds}',
-                    tag: _appStartupLogTag,
-                    verboseLevel: VerboseLevel.level1,
-                  );
+                  _startupLog('core application initialize dispatched elapsedMs=${coreStopwatch.elapsedMilliseconds}');
                   _runMainWindow();
                   applicationStarted = true;
                 case final DetachedChatWindowArguments detachedArguments:
@@ -216,8 +177,6 @@ void main(List<String> arguments) async {
     },
   );
 }
-
-/// Identifies a detached chat engine from the launch contract before startup services run.
 bool _startsDetachedChatWindow(List<String> arguments) {
   if (arguments.length < 3 || arguments[0] != 'multi_window') {
     return false;
@@ -229,33 +188,17 @@ bool _startsDetachedChatWindow(List<String> arguments) {
     return false;
   }
 }
-
-/// Starts the main application window without touching runtime services.
 void _runMainWindow() {
-  ClientLogger.v(
-    'run main window',
-    tag: _appStartupLogTag,
-    verboseLevel: VerboseLevel.level1,
-  );
+  _startupLog('run main window');
   runApp(
     FloatingWindowsHost(
       windowBuilder: (launch) => FloatingWindowApp(launch: launch),
-      child: const OperitDesignCaptureScope(
-        child: bool.fromEnvironment('LEAF_PROTOTYPE', defaultValue: true)
-            ? LeafPrototypeHost()
-            : OperitApp(),
-      ),
+      child: const OperitDesignCaptureScope(child: LeafPrototypeHost()),
     ),
   );
 }
-
-/// Starts a detached chat window after runtime configuration is loaded.
 void _runDetachedChatWindow(DetachedChatWindowArguments arguments) {
-  ClientLogger.v(
-    'run detached chat window',
-    tag: _appStartupLogTag,
-    verboseLevel: VerboseLevel.level1,
-  );
+  _startupLog('run detached chat window');
   runApp(
     OperitDesignCaptureScope(
       name: 'Leaf Detached Chat',
@@ -263,8 +206,6 @@ void _runDetachedChatWindow(DetachedChatWindowArguments arguments) {
     ),
   );
 }
-
-/// Routes Flutter framework diagnostics through the client logger.
 void _installClientLogHooks() {
   debugPrint = (String? message, {int? wrapWidth}) {
     if (message != null && message.isNotEmpty) {
