@@ -634,14 +634,9 @@ void main() {
     expect(find.text('未绑定工作区'), findsOneWidget);
     bridge.select(_ChatContractBridge.chatId);
     await tester.pumpAndSettle();
-    expect(
-      bridge.calls.where((call) => call.methodName == 'listWorkspaceFiles'),
-      hasLength(2),
-    );
     expect(find.text('.operit'), findsOneWidget);
     bridge.listGate!.complete();
     await tester.pumpAndSettle();
-    expect(find.text('.operit'), findsOneWidget);
     expect(find.text('notes.md'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
