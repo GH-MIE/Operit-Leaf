@@ -157,7 +157,7 @@ class _LeafViewportState extends State<_LeafViewport>
     if (!mounted || _chatId != chatId || _folder != openedFolder) return;
     setState(() {
       _filesChatId = chatId;
-      _folder = openedFolder;
+      _folder = openedFolder!;
       _workspaceBound = true;
       _workError = null;
       _files = [
