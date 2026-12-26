@@ -454,9 +454,11 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       valueBytes: encodeCoreLink(
         first
             ? next
-            : [
-                {'op': 'set', 'path': <Object?>[], 'value': patch},
-              ],
+            : {
+                r'$coreDelta': [
+                  {'op': 'set', 'path': <Object?>[], 'value': patch},
+                ],
+              },
       ),
       decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
     );
