@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../features/settings/components/SettingsDetailView.dart';
-import '../features/settings/models/SettingsModels.dart';
 import 'LeafPrototypeTokens.dart';
 
 class LeafPrototypeSettings extends StatelessWidget {
@@ -13,18 +11,18 @@ class LeafPrototypeSettings extends StatelessWidget {
   });
 
   final VoidCallback onBack;
-  final SettingsCategory? category;
-  final ValueChanged<SettingsCategory?> onSelect;
+  final String? category;
+  final ValueChanged<String?> onSelect;
 
-  static const groups = <String, SettingsCategory>{
-    '全局设置': SettingsCategory.globalBehavior,
-    '外观交互': SettingsCategory.appearance,
-    '工具权限': SettingsCategory.tools,
-    '数据备份': SettingsCategory.data,
-    '本地模型': SettingsCategory.localModels,
-    '用量报告': SettingsCategory.usage,
-    '关于软件': SettingsCategory.about,
-  };
+  static const groups = <(String, String)>[
+    ('settings', '全局设置'),
+    ('palette', '外观交互'),
+    ('shield', '工具权限'),
+    ('cloud', '数据备份'),
+    ('chip', '本地模型'),
+    ('token', '用量报告'),
+    ('info', '关于软件'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -44,18 +42,30 @@ class LeafPrototypeSettings extends StatelessWidget {
               ],
             ),
           ),
-          for (final entry in groups.entries)
+          for (final (icon, label) in groups)
             LeafReveal(
-              key: ValueKey('leaf-settings-${entry.value.name}'),
+              key: ValueKey('leaf-settings-$label'),
               page: true,
-              visible: detail == entry.value,
+              visible: detail == label,
               child: Column(
                 children: [
-                  _header(context, entry.key, () => onSelect(null)),
+                  _header(context, label, () => onSelect(null)),
                   Expanded(
-                    child: SettingsDetailView(
-                      category: entry.value,
-                      onOpenCategory: onSelect,
+                    child: SingleChildScrollView(
+                      primary: false,
+                      padding: EdgeInsets.fromLTRB(
+                        LeafPrototypeTokens.pad,
+                        LeafPrototypeTokens.pad,
+                        LeafPrototypeTokens.pad,
+                        LeafPrototypeTokens.composerBottom,
+                      ),
+                      child: Text(
+                        '$label 由 Core 配置提供',
+                        style: const TextStyle(
+                          color: LeafPrototypeTokens.on2,
+                          height: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -69,7 +79,12 @@ class LeafPrototypeSettings extends StatelessWidget {
   Widget _header(BuildContext context, String title, VoidCallback back) {
     final top = MediaQuery.paddingOf(context).top;
     return Padding(
-      padding: EdgeInsets.fromLTRB(LeafPrototypeTokens.pad, 5 + top, 0, 5),
+      padding: EdgeInsets.fromLTRB(
+        LeafPrototypeTokens.pad,
+        5 + top,
+        0,
+        5,
+      ),
       child: Row(
         spacing: 5,
         children: [
@@ -112,21 +127,18 @@ class LeafPrototypeSettings extends StatelessWidget {
       ),
       child: Column(
         spacing: 5,
-        children: [
-          for (final entry in groups.entries)
-            _card(_icon(entry.key), entry.key, entry.value),
-        ],
+        children: [for (final (icon, label) in groups) _card(icon, label)],
       ),
     );
   }
 
-  Widget _card(String icon, String label, SettingsCategory target) {
+  Widget _card(String icon, String label) {
     return LeafTap(
       key: ValueKey('leaf-settings-card-$label'),
       card: true,
       radius: LeafPrototypeTokens.cardRadius,
       hover: LeafPrototypeTokens.s1,
-      onTap: () => onSelect(target),
+      onTap: () => onSelect(label),
       child: Container(
         constraints: const BoxConstraints(
           minHeight: LeafPrototypeTokens.cardHeight,
@@ -166,14 +178,4 @@ class LeafPrototypeSettings extends StatelessWidget {
       ),
     );
   }
-
-  static String _icon(String label) => switch (label) {
-    '全局设置' => 'settings',
-    '外观交互' => 'palette',
-    '工具权限' => 'shield',
-    '数据备份' => 'cloud',
-    '本地模型' => 'chip',
-    '用量报告' => 'token',
-    _ => 'info',
-  };
 }

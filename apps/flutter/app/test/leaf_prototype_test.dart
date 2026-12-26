@@ -9,8 +9,6 @@ import 'package:operit2/core/logging/ClientLogger.dart';
 import 'package:operit2/core/proxy/generated/CoreProxyModels.g.dart'
     as core_proxy;
 import 'package:operit2/ui/features/chat/viewmodel/ChatViewModel.dart';
-import 'package:operit2/ui/features/settings/models/SettingsModels.dart';
-import 'package:operit2/ui/prototype/LeafPrototypeChat.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeDrawer.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeHost.dart';
 import 'package:operit2/ui/prototype/LeafPrototypeSettings.dart';
@@ -363,7 +361,7 @@ void main() {
     expect(find.byType(LeafPrototypeSettings), findsOneWidget);
     await tester.tap(find.text('关于软件'));
     await tester.pumpAndSettle();
-    expect(find.text('AAswordman'), findsWidgets);
+    expect(find.text('关于软件 由 Core 配置提供'), findsOneWidget);
     await tester.tap(_control('返回'));
     await tester.pumpAndSettle();
     expect(find.text('外观交互'), findsOneWidget);

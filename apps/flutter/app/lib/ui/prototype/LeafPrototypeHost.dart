@@ -11,7 +11,6 @@ import '../../core/bridge/ProxyCoreRuntimeBridge.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../ui/features/chat/viewmodel/ChatViewModel.dart';
 import '../../ui/features/chat/viewmodel/WorkspaceFileModels.dart';
-import '../../ui/features/settings/models/SettingsModels.dart';
 import 'LeafPrototypeChat.dart';
 import 'LeafPrototypeDrawer.dart';
 import 'LeafPrototypeSettings.dart';
@@ -79,7 +78,7 @@ class _LeafViewportState extends State<_LeafViewport>
   List<({core_proxy.WorkspaceFileEntry entry, int depth})> _files = const [];
   bool _workspaceBound = false;
   String? _workError;
-  SettingsCategory? _settingsCategory;
+  String? _settingsCategory;
   StreamSubscription<String?>? _chatIdSub;
   StreamSubscription<ChatWindowUpdate>? _windowSub;
   StreamSubscription<List<core_proxy.ChatHistoryListItem>>? _listSub;
