@@ -51,7 +51,7 @@ jobs:
       - name: Install WebAssembly compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y emscripten
+          sudo apt-get install -y clang lld emscripten
       - name: Prepare assets
         run: |
           python3 -m venv .venv

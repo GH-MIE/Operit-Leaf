@@ -254,6 +254,23 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         profile['id'] = 'provider-1';
         profiles[0] = profile;
         return encodeCoreLink({'Ok': profile});
+      case 'getModelProfile':
+        final id = (request.args as Map)['modelId'];
+        return encodeCoreLink({
+          'Ok': (profiles[0]['models'] as List).firstWhere(
+            (model) => (model as Map)['id'] == id,
+          ),
+        });
+      case 'updateModelProfile':
+        final raw = (request.args as Map)['model'];
+        final model = raw is core_proxy.ModelProfile
+            ? raw.toJson()
+            : Map<String, Object?>.from(raw as Map);
+        profiles[0]['models'] = [
+          for (final existing in profiles[0]['models'] as List)
+            (existing as Map)['id'] == model['id'] ? model : existing,
+        ];
+        return encodeCoreLink({'Ok': model});
       case 'createProviderModel':
         final id = (request.args as Map)['modelId'] as String;
         profiles[0]['models'] = [
@@ -832,6 +849,20 @@ void main() {
       await tester.tap(find.text('保存模型配置'));
       await tester.pumpAndSettle();
       expect(find.text('模型配置已保存'), findsOneWidget);
+      await tester.ensureVisible(find.text('启用模型工具调用'));
+      await tester.tap(find.text('启用模型工具调用'));
+      await tester.pumpAndSettle();
+      final toolModel =
+          (bridge.profiles[0]['models'] as List).firstWhere(
+                (model) => (model as Map)['id'] == 'new-model',
+              )
+              as Map;
+      expect((toolModel['capabilitiesOverride'] as Map)['toolCall'], isTrue);
+      expect(
+        (toolModel['requestOverride'] as Map)['supportsStructuredTools'],
+        isTrue,
+      );
+
       expect(bridge.boundModel, 'new-model');
       expect(bridge.profiles[0]['customHeaders'], '{"X-Fixture":"keep"}');
       expect(bridge.profiles[0]['requestLimitPerMinute'], 15);

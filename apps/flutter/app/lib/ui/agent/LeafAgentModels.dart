@@ -210,6 +210,24 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
       });
   });
 
+  Future<void> _enableModelTools() => _run(() async {
+    final manager = widget.clients.preferencesModelConfigManager;
+    final id = _id, modelId = _model.text.trim();
+    if (id == null || modelId.isEmpty) throw StateError('请先保存模型配置');
+    final model = await manager.getModelProfile(
+      providerId: id,
+      modelId: modelId,
+    );
+    final data = model.toJson();
+    (data['capabilitiesOverride'] as Map)['toolCall'] = true;
+    (data['requestOverride'] as Map)['supportsStructuredTools'] = true;
+    _checkIdentity();
+    await manager.updateModelProfile(
+      providerId: id,
+      model: core.ModelProfile.fromJson(data),
+    );
+  }, message: '模型工具调用已启用');
+
   Future<void> _test() => _run(() async {
     final id = _id, model = _model.text.trim();
     if (id == null || model.isEmpty) throw StateError('请先保存模型配置');
@@ -322,7 +340,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
                       if (id != null) _model.text = id;
                     },
             ),
-          const Text('保存后用于默认聊天与当前会话。高级参数与原凭据保持不变。'),
+          const Text('保存后用于默认聊天与当前会话。自定义模型若支持工具调用，请再启用；高级参数与原凭据保持不变。'),
           FilledButton(
             onPressed: _busy ? null : _save,
             child: const Text('保存模型配置'),
@@ -330,6 +348,10 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
           Wrap(
             spacing: 5,
             children: [
+              TextButton(
+                onPressed: _busy ? null : _enableModelTools,
+                child: const Text('启用模型工具调用'),
+              ),
               TextButton(
                 onPressed: _busy ? null : _fetch,
                 child: const Text('加载模型'),
