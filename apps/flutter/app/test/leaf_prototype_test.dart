@@ -432,34 +432,14 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
       );
     }
-    final previous = switch (deltas['value']) {
-      Map<String, Object?> map => map,
-      Map map => map.cast<String, Object?>(),
-      _ => const <String, Object?>{},
-    };
-    final patch = <String, Object?>{};
-    for (final entry in next.entries) {
-      if (previous[entry.key] != entry.value) patch[entry.key] = entry.value;
-    }
-    for (final key in previous.keys) {
-      if (!next.containsKey(key)) patch[key] = null;
-    }
     final first = deltas.isEmpty;
     deltas['value'] = next;
     return CoreEvent.raw(
       requestId: request.requestId,
       target: request.target,
       propertyName: request.propertyName,
-      kind: first ? 'Snapshot' : 'Delta',
-      valueBytes: encodeCoreLink(
-        first
-            ? next
-            : {
-                r'$coreDelta': [
-                  {'op': 'set', 'path': <Object?>[], 'value': patch},
-                ],
-              },
-      ),
+      kind: first ? 'Snapshot' : 'Changed',
+      valueBytes: encodeCoreLink(next),
       decodeValue: (bytes) => decodeCoreLink<Object?>(bytes),
     );
   }
