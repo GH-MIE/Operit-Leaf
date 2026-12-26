@@ -95,6 +95,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
       submitAction = 'Allow';
   String? replacement;
   Object? sendFailure;
+  bool enableTools = true;
   Completer<void>? hookGate, cancelGate, createGate;
   final calls = <CoreCallRequest>[];
   final watches = <String, int>{};
@@ -172,6 +173,7 @@ class _ChatContractBridge extends OperitRuntimeBridge {
     );
     return switch (request.propertyName) {
       'currentChatIdFlow' => _flow(request, _currentId, selections.stream),
+      'enableToolsFlow' => Stream.value(_event(request, enableTools)),
       'chatMessagesFlow' => _flow(request, _snapshot, messages.stream),
       'chatStateFlow' => _flow(request, _currentState, states.stream),
       'chatHistoryListItemsFlow' => _flow(
@@ -273,6 +275,9 @@ class _ChatContractBridge extends OperitRuntimeBridge {
         publishState(loading: false, requests: []);
         if ((request.args as Map)['result'] != 'deny')
           publishMessage(text: 'Core 工具结果');
+        return encodeCoreLink({'Ok': null});
+      case 'saveEnableTools':
+        enableTools = (request.args as Map)['isEnabled'] as bool;
         return encodeCoreLink({'Ok': null});
       case 'getAiPermissionMode':
         return encodeCoreLink({'Ok': permissionMode});
@@ -846,4 +851,41 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets('stop control cancels the active Core generation', (
+    tester,
+  ) async {
+    final bridge = _ChatContractBridge();
+    addTearDown(bridge.dispose);
+    await _start(tester, ChatViewModel(bridge: bridge));
+    bridge.publishState(loading: true);
+    await tester.pumpAndSettle();
+    await tester.tap(_control('停止执行'));
+    await tester.pumpAndSettle();
+    final cancel = bridge.calls.singleWhere(
+      (call) => call.methodName == 'cancelMessage',
+    );
+    expect((cancel.args as Map)['chatId'], _ChatContractBridge.chatId);
+    expect(_control('发送'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('global tool visibility is changed only by an explicit switch', (
+    tester,
+  ) async {
+    final bridge = _ChatContractBridge()..enableTools = false;
+    addTearDown(bridge.dispose);
+    await _start(tester, ChatViewModel(bridge: bridge));
+    await tester.tap(_control('工具权限'));
+    await tester.pumpAndSettle();
+    expect(bridge.enableTools, isFalse);
+    expect(
+      bridge.calls.where((call) => call.methodName == 'saveEnableTools'),
+      isEmpty,
+    );
+    await tester.tap(find.text('工具开关'));
+    await tester.pumpAndSettle();
+    expect(bridge.enableTools, isTrue);
+    expect(bridge.permissionMode, 'ReadOnly');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

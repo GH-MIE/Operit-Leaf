@@ -4,6 +4,7 @@ import 'package:operit2/l10n/AppLocalization.dart';
 
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
+import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../common/host_permission_copy.dart';
 import '../prototype/LeafPrototypeTokens.dart';
 
@@ -18,15 +19,25 @@ class LeafAgentTools extends StatefulWidget {
 class _LeafAgentToolsState extends State<LeafAgentTools>
     with WidgetsBindingObserver {
   static const _channel = MethodChannel('operit/runtime');
+  late final String _identity;
   core.RuntimeHostDescriptor? _host;
   core.AiPermissionMode? _mode;
+  bool? _enabled;
   Map<String, String> _statuses = const {};
   bool _busy = false;
   String? _pending, _error;
 
+  bool get _active =>
+      mounted &&
+      _identity == RuntimeBootstrapManager.instance.activeIdentity.id;
+  void _checkIdentity() {
+    if (!_active) throw StateError('运行身份已变更，请重新打开配置');
+  }
+
   @override
   void initState() {
     super.initState();
+    _identity = RuntimeBootstrapManager.instance.activeIdentity.id;
     WidgetsBinding.instance.addObserver(this);
     _load();
   }
@@ -55,7 +66,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
   }
 
   Future<void> _load() async {
-    if (_busy) return;
+    if (_busy || !_active) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -65,13 +76,17 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
           .runtimeHostDescriptor();
       final mode = await widget.clients.permissionsToolPermissionSystem
           .getAiPermissionMode();
+      final enabled = await widget.clients.preferencesApiPreferences
+          .enableToolsFlow()
+          .first;
       final statuses = host.onboardingRequirements.isEmpty
           ? <String, String>{}
           : await _snapshot(host.id);
-      if (mounted)
+      if (_active)
         setState(() {
           _host = host;
           _mode = mode;
+          _enabled = enabled;
           _statuses = statuses;
         });
     } catch (value) {
@@ -81,39 +96,52 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
     }
   }
 
-  Future<void> _save(core.AiPermissionMode mode) async {
-    if (_busy || mode == _mode) return;
+  Future<bool> _confirmFull() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('确认完全访问'),
+          content: Text(
+            '${context.l10n.settingsToolsFullAccessDescription}\n仅应用内策略会改变，系统权限仍需您授权。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('确认'),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _change({core.AiPermissionMode? mode, bool? enabled}) async {
+    if (_busy || !_active || mode == _mode && enabled == null) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      if (mode == core.AiPermissionMode.full) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('确认完全访问'),
-            content: Text(
-              '${context.l10n.settingsToolsFullAccessDescription}\n仅应用内策略会改变，系统权限仍需您授权。',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('确认'),
-              ),
-            ],
-          ),
+      if ((mode == core.AiPermissionMode.full ||
+              enabled == true && _mode == core.AiPermissionMode.full) &&
+          !await _confirmFull())
+        return;
+      _checkIdentity();
+      if (mode != null)
+        await widget.clients.permissionsToolPermissionSystem
+            .saveAiPermissionMode(mode: mode);
+      if (enabled != null)
+        await widget.clients.preferencesApiPreferences.saveEnableTools(
+          isEnabled: enabled,
         );
-        if (confirmed != true || !mounted) return;
-      }
-      await widget.clients.permissionsToolPermissionSystem.saveAiPermissionMode(
-        mode: mode,
-      );
-      if (mounted) setState(() => _mode = mode);
+      if (_active)
+        setState(() {
+          if (mode != null) _mode = mode;
+          if (enabled != null) _enabled = enabled;
+        });
     } catch (value) {
       if (mounted) setState(() => _error = value.toString());
     } finally {
@@ -123,7 +151,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
 
   Future<void> _request(String id) async {
     final host = _host;
-    if (host == null || _pending != null || _busy) return;
+    if (host == null || _pending != null || _busy || !_active) return;
     setState(() {
       _pending = id;
       _error = null;
@@ -134,7 +162,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
         'requirementId': id,
       });
       final statuses = await _snapshot(host.id);
-      if (mounted) setState(() => _statuses = statuses);
+      if (_active) setState(() => _statuses = statuses);
     } catch (value) {
       if (mounted) setState(() => _error = value.toString());
     } finally {
@@ -155,7 +183,7 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
     ),
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: Text(description),
-    onTap: _busy || _mode == null ? null : () => _save(mode),
+    onTap: _busy || _mode == null ? null : () => _change(mode: mode),
   );
 
   Widget _permission(core.HostOnboardingRequirement requirement) {
@@ -212,6 +240,15 @@ class _LeafAgentToolsState extends State<LeafAgentTools>
             _error!,
             style: const TextStyle(color: LeafPrototypeTokens.error),
           ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('工具开关'),
+          subtitle: const Text('允许模型调用工具，执行仍受权限模式与系统授权限制。'),
+          value: _enabled ?? false,
+          onChanged: _busy || _enabled == null
+              ? null
+              : (value) => _change(enabled: value),
+        ),
         _modeTile(
           core.AiPermissionMode.disabled,
           '禁用工具',

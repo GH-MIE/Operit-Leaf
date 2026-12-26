@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
+import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../features/packages/model/ExtensionCatalogController.dart';
 import '../prototype/LeafPrototypeTokens.dart';
 
@@ -16,9 +17,18 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
   late final _catalog = ExtensionCatalogController.of(widget.clients);
   String? _error;
 
+  late final String _identity;
+  bool get _active =>
+      mounted &&
+      _identity == RuntimeBootstrapManager.instance.activeIdentity.id;
+  void _checkIdentity() {
+    if (!_active) throw StateError('运行身份已变更，请重新打开配置');
+  }
+
   @override
   void initState() {
     super.initState();
+    _identity = RuntimeBootstrapManager.instance.activeIdentity.id;
     _catalog.attach();
   }
 
@@ -55,7 +65,12 @@ class _LeafAgentPluginsState extends State<LeafAgentPlugins> {
                   ) ??
                   ExtensionCatalogController.isEnabled(entry),
               onChanged:
-                  _catalog.isBusy(ExtensionCatalogController.entryKey(entry))
+                  !_active ||
+                      _catalog.loading ||
+                      _catalog.error != null ||
+                      _catalog.isBusy(
+                        ExtensionCatalogController.entryKey(entry),
+                      )
                   ? null
                   : (enabled) async {
                       if (enabled) {

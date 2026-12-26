@@ -71,6 +71,11 @@ class _LeafAgentBootstrapState extends State<LeafAgentBootstrap> {
 
   void _runtimeChanged() {
     final identity = _runtime.activeIdentity.id;
+    if (identity != _identity) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+      });
+    }
     if (identity != _identity || !_runtime.runtimeConfigured && _ready) {
       _identity = identity;
       _accepted = false;

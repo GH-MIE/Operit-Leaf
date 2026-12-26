@@ -73,7 +73,7 @@ class _LeafViewport extends StatefulWidget {
 class _LeafViewportState extends State<_LeafViewport>
     with TickerProviderStateMixin {
   late final ChatViewModel _viewModel =
-      widget.viewModel ?? ChatViewModel(bridge: const ProxyCoreRuntimeBridge());
+      widget.viewModel ?? ChatViewModel(bridge: ProxyCoreRuntimeBridge());
   late final AnimationController _slide;
   late final AnimationController _shade;
   _Panel? _panel;
@@ -89,7 +89,7 @@ class _LeafViewportState extends State<_LeafViewport>
   bool _workspaceBound = false;
   String? _workError;
   String? _settingsCategory;
-  int _configurationRevision = 0;
+  int _configurationRevision = 0, _fileLoad = 0;
   bool _agentPageOpen = false;
   StreamSubscription<String?>? _chatIdSub;
   StreamSubscription<List<core_proxy.ChatHistoryListItem>>? _listSub;
@@ -119,6 +119,8 @@ class _LeafViewportState extends State<_LeafViewport>
     _chatIdSub = _viewModel.watchCurrentChatId().distinct().listen((chatId) {
       if (!mounted) return;
       _chatId = chatId;
+      _folder = '';
+      _fileLoad++;
       _files = const [];
       _workspaceBound = false;
       if (chatId == null || chatId.trim().isEmpty) {
@@ -130,11 +132,11 @@ class _LeafViewportState extends State<_LeafViewport>
   }
 
   Future<void> _loadFiles(String folder) async {
-    final chatId = _chatId;
+    final chatId = _chatId, revision = ++_fileLoad;
     if (chatId == null || chatId.trim().isEmpty) return;
     try {
       final entries = await _viewModel.listWorkspaceFiles(folder);
-      if (!mounted || _chatId != chatId) return;
+      if (!mounted || _chatId != chatId || revision != _fileLoad) return;
       setState(() {
         _folder = folder;
         _workspaceBound = true;
@@ -145,7 +147,7 @@ class _LeafViewportState extends State<_LeafViewport>
         ];
       });
     } catch (error) {
-      if (!mounted || _chatId != chatId) return;
+      if (!mounted || _chatId != chatId || revision != _fileLoad) return;
       setState(() {
         _workspaceBound = false;
         _workError = error.toString();
@@ -310,6 +312,7 @@ class _LeafViewportState extends State<_LeafViewport>
 
   void _settle(bool open) {
     setState(() => _open = open);
+    if (open && _panel == _Panel.workspace) unawaited(_loadFiles(_folder));
     final target = open ? 1.0 : 0.0;
     _shade.animateTo(
       target,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/proxy/generated/CoreProxyClients.g.dart';
+import '../../core/runtime/RuntimeBootstrapManager.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core;
 import '../prototype/LeafPrototypeTokens.dart';
 
@@ -28,9 +29,18 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
   core.ProviderProfile? get _provider =>
       _providers.where((p) => p.id == _id).firstOrNull;
 
+  late final String _identity;
+  bool get _active =>
+      mounted &&
+      _identity == RuntimeBootstrapManager.instance.activeIdentity.id;
+  void _checkIdentity() {
+    if (!_active) throw StateError('运行身份已变更，请重新打开配置');
+  }
+
   @override
   void initState() {
     super.initState();
+    _identity = RuntimeBootstrapManager.instance.activeIdentity.id;
     _run(_read);
   }
 
@@ -88,6 +98,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
   }
 
   Future<core.ProviderProfile> _persistProvider() async {
+    _checkIdentity();
     final endpoint = _endpoint.text.trim(), key = _key.text;
     final uri = Uri.tryParse(endpoint);
     if (uri == null ||
@@ -133,6 +144,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
                   latest.authMethodId != 'api_key')) {
         throw StateError('此服务使用密钥池或独立授权，请留空保留原凭据');
       }
+      _checkIdentity();
       saved = core.ProviderProfile.fromJson({
         ...latest.toJson(),
         'endpoint': endpoint,
@@ -140,6 +152,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
       });
       saved = await manager.updateProviderProfile(provider: saved);
     }
+    _checkIdentity();
     if (mounted)
       setState(() {
         _providers = [..._providers.where((p) => p.id != saved.id), saved];
@@ -166,6 +179,7 @@ class _LeafAgentModelsState extends State<LeafAgentModels> {
         );
       }
     }
+    _checkIdentity();
     await widget.clients.preferencesFunctionalConfigManager.setModelForFunction(
       functionType: core.FunctionType.chat,
       providerId: saved.id,

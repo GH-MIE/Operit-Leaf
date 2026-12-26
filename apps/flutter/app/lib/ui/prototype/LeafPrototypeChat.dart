@@ -136,7 +136,8 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
           ? value.selection.end
           : value.text.length,
     );
-    if (!mounted || _input.value != value || result.chatId != _chatId) return;
+    if (!mounted || _input.text != value.text || result.chatId != _chatId)
+      return;
     if (result.clearInput) {
       _input.clear();
     } else if (result.replacement case final replacement?) {
