@@ -25,66 +25,58 @@ class LeafPrototypeSettings extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final detail = category;
-    return ColoredBox(
-      color: LeafPrototypeTokens.surface,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
+  Widget build(BuildContext context) => ColoredBox(
+    color: LeafPrototypeTokens.surface,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        LeafReveal(
+          page: true,
+          visible: category == null,
+          child: Column(
+            children: [
+              _header(context, '设置', onBack),
+              Expanded(child: _list(context)),
+            ],
+          ),
+        ),
+        for (final (icon, label) in groups)
           LeafReveal(
+            key: ValueKey('leaf-settings-$label'),
             page: true,
-            visible: detail == null,
+            visible: category == label,
             child: Column(
               children: [
-                _header(context, '设置', onBack),
-                Expanded(child: _list(context)),
-              ],
-            ),
-          ),
-          for (final (icon, label) in groups)
-            LeafReveal(
-              key: ValueKey('leaf-settings-$label'),
-              page: true,
-              visible: detail == label,
-              child: Column(
-                children: [
-                  _header(context, label, () => onSelect(null)),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: EdgeInsets.fromLTRB(
-                        LeafPrototypeTokens.pad,
-                        LeafPrototypeTokens.pad,
-                        LeafPrototypeTokens.pad,
-                        LeafPrototypeTokens.composerBottom,
-                      ),
-                      child: Text(
-                        '$label 由 Core 配置提供',
-                        style: const TextStyle(
-                          color: LeafPrototypeTokens.on2,
-                          height: 1.5,
-                        ),
+                _header(context, label, () => onSelect(null)),
+                Expanded(
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: const EdgeInsets.fromLTRB(
+                      LeafPrototypeTokens.pad,
+                      LeafPrototypeTokens.pad,
+                      LeafPrototypeTokens.pad,
+                      LeafPrototypeTokens.composerBottom,
+                    ),
+                    child: Text(
+                      '$label 由 Core 配置提供',
+                      style: const TextStyle(
+                        color: LeafPrototypeTokens.on2,
+                        height: 1.5,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 
   Widget _header(BuildContext context, String title, VoidCallback back) {
     final top = MediaQuery.paddingOf(context).top;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        LeafPrototypeTokens.pad,
-        5 + top,
-        0,
-        5,
-      ),
+      padding: EdgeInsets.fromLTRB(LeafPrototypeTokens.pad, 5 + top, 0, 5),
       child: Row(
         spacing: 5,
         children: [
@@ -132,50 +124,48 @@ class LeafPrototypeSettings extends StatelessWidget {
     );
   }
 
-  Widget _card(String icon, String label) {
-    return LeafTap(
-      key: ValueKey('leaf-settings-card-$label'),
-      card: true,
-      radius: LeafPrototypeTokens.cardRadius,
-      hover: LeafPrototypeTokens.s1,
-      onTap: () => onSelect(label),
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: LeafPrototypeTokens.cardHeight,
-        ),
-        padding: const EdgeInsets.all(15),
-        child: Row(
-          spacing: 15,
-          children: [
-            Container(
-              constraints: const BoxConstraints(
-                minWidth: LeafPrototypeTokens.badgeSize,
-                minHeight: LeafPrototypeTokens.badgeSize,
-              ),
-              decoration: const BoxDecoration(
-                color: LeafPrototypeTokens.surface,
-                borderRadius: BorderRadius.all(
-                  Radius.circular(LeafPrototypeTokens.cardRadius),
-                ),
-              ),
-              alignment: Alignment.center,
-              child: leafIcon(icon),
-            ),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: LeafPrototypeTokens.title,
-                  fontWeight: FontWeight.w700,
-                  height: 1.35,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget _card(String icon, String label) => LeafTap(
+    key: ValueKey('leaf-settings-card-$label'),
+    card: true,
+    radius: LeafPrototypeTokens.cardRadius,
+    hover: LeafPrototypeTokens.s1,
+    onTap: () => onSelect(label),
+    child: Container(
+      constraints: const BoxConstraints(
+        minHeight: LeafPrototypeTokens.cardHeight,
       ),
-    );
-  }
+      padding: const EdgeInsets.all(15),
+      child: Row(
+        spacing: 15,
+        children: [
+          Container(
+            constraints: const BoxConstraints(
+              minWidth: LeafPrototypeTokens.badgeSize,
+              minHeight: LeafPrototypeTokens.badgeSize,
+            ),
+            decoration: const BoxDecoration(
+              color: LeafPrototypeTokens.surface,
+              borderRadius: BorderRadius.all(
+                Radius.circular(LeafPrototypeTokens.cardRadius),
+              ),
+            ),
+            alignment: Alignment.center,
+            child: leafIcon(icon),
+          ),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: LeafPrototypeTokens.title,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

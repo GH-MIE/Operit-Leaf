@@ -194,6 +194,7 @@ jobs:
 
       - name: Validate Leaf interface
         run: |
+          python3 tools/check_leaf_size.py
           python3 - <<'PYTHON'
           import sys
           sys.path.insert(0, 'tools/build_scripts')
@@ -202,8 +203,8 @@ jobs:
           flutter_pub_get(enforce_lockfile=True)
           PYTHON
           cd apps/flutter/app
-          fvm flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/prototype lib/main.dart lib/ui/features/settings/about/AboutOperitScreen.dart test/leaf_prototype_test.dart test/about_operit_screen_test.dart
-          fvm flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/about_operit_screen_test.dart
+          fvm flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/main.dart lib/ui/features/settings/about/AboutOperitScreen.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
+          fvm flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
 
       - name: Prepare unsigned signing
         run: |

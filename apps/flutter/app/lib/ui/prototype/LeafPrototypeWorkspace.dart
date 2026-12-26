@@ -55,10 +55,28 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-                child: Row(spacing: 5, children: [for (var i = 0; i < 3; i++) _tabButton(i, dark)]),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 5,
+                ),
+                child: Row(
+                  spacing: 5,
+                  children: [for (var i = 0; i < 3; i++) _tabButton(i, dark)],
+                ),
               ),
-              Expanded(child: switch (_tab) { 0 => _files(), 1 => _browser(), _ => _terminal() }),
+              Expanded(
+                child: switch (_tab) {
+                  0 => _files(),
+                  1 => _placeholder('浏览暂未开放'),
+                  _ => const Padding(
+                    padding: EdgeInsets.all(15),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: _TerminalLine(text: '终端暂未开放', prompt: false),
+                    ),
+                  ),
+                },
+              ),
             ],
           ),
         ),
@@ -68,12 +86,18 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
 
   Widget _tabButton(int index, bool dark) {
     final on = _tab == index;
-    final fill = dark ? LeafPrototypeTokens.terminalTabOn : LeafPrototypeTokens.s2;
+    final fill = dark
+        ? LeafPrototypeTokens.terminalTabOn
+        : LeafPrototypeTokens.s2;
     return LeafTap(
       key: ValueKey('leaf-work-tab-${_tabs[index]}'),
       selected: on,
       background: on ? fill : Colors.transparent,
-      hover: on ? fill : dark ? LeafPrototypeTokens.terminalTabHover : LeafPrototypeTokens.hover,
+      hover: on
+          ? fill
+          : dark
+          ? LeafPrototypeTokens.terminalTabHover
+          : LeafPrototypeTokens.hover,
       onTap: () => setState(() => _tab = index),
       child: Container(
         constraints: const BoxConstraints(minHeight: 40),
@@ -84,12 +108,14 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
           child: AnimatedDefaultTextStyle(
             duration: LeafPrototypeTokens.motion200,
             curve: LeafPrototypeTokens.motionCurve,
-            style: DefaultTextStyle.of(
-              context,
-            ).style.copyWith(
+            style: DefaultTextStyle.of(context).style.copyWith(
               color: on
-                  ? (dark ? LeafPrototypeTokens.surface : LeafPrototypeTokens.on)
-                  : (dark ? LeafPrototypeTokens.terminalTabIdle : LeafPrototypeTokens.on2),
+                  ? (dark
+                        ? LeafPrototypeTokens.surface
+                        : LeafPrototypeTokens.on)
+                  : (dark
+                        ? LeafPrototypeTokens.terminalTabIdle
+                        : LeafPrototypeTokens.on2),
               fontWeight: FontWeight.w700,
             ),
             child: Text(_tabs[index], maxLines: 1),
@@ -99,18 +125,28 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
     );
   }
 
-  Widget _iconButton(String icon, String label, {VoidCallback? onTap}) => LeafTap(
-    label: label,
-    scale: true,
-    onTap: onTap,
-    child: Padding(
-      padding: EdgeInsets.all(_tab == 1 ? 7.5 : 12.5),
-      child: leafIcon(icon, size: 20),
-    ),
+  Widget _iconButton(String icon, String label, {VoidCallback? onTap}) =>
+      LeafTap(
+        label: label,
+        scale: true,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12.5),
+          child: leafIcon(icon, size: 20),
+        ),
+      );
+
+  Widget _placeholder(String text) => Center(
+    child: Text(text, style: TextStyle(color: LeafPrototypeTokens.on2)),
   );
 
   Widget _files() {
     final rows = widget.files;
+    final empty = !widget.workspaceBound
+        ? '未绑定工作区'
+        : rows.isEmpty
+        ? '空文件夹'
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,7 +155,11 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
           child: Row(
             spacing: 5,
             children: [
-              _iconButton('arrow-back', '返回上级', onTap: () => widget.onOpenFolder('')),
+              _iconButton(
+                'arrow-back',
+                '返回上级',
+                onTap: () => widget.onOpenFolder(''),
+              ),
               _iconButton('refresh', '刷新', onTap: widget.onRefresh),
               const Spacer(),
               _iconButton('note-add', '新建文件', onTap: widget.onCreateFile),
@@ -135,21 +175,8 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
               style: const TextStyle(color: LeafPrototypeTokens.error),
             ),
           ),
-        if (!widget.workspaceBound)
-          Expanded(
-            child: Center(
-              child: Text(
-                '未绑定工作区',
-                style: TextStyle(color: LeafPrototypeTokens.on2),
-              ),
-            ),
-          )
-        else if (rows.isEmpty)
-          Expanded(
-            child: Center(
-              child: Text('空文件夹', style: TextStyle(color: LeafPrototypeTokens.on2)),
-            ),
-          )
+        if (empty != null)
+          Expanded(child: _placeholder(empty))
         else
           Expanded(
             child: ListView.builder(
@@ -170,10 +197,15 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
     return LeafTap(
       radius: 0,
       hover: LeafPrototypeTokens.s1,
-      onTap: () => directory ? widget.onOpenFolder(entry.relativePath) : widget.onOpenFile(entry.relativePath),
+      onTap: () => directory
+          ? widget.onOpenFolder(entry.relativePath)
+          : widget.onOpenFile(entry.relativePath),
       child: Container(
         constraints: const BoxConstraints(minHeight: 50),
-        padding: EdgeInsets.only(left: directory ? indent : indent + 20, right: 15),
+        padding: EdgeInsets.only(
+          left: directory ? indent : indent + 20,
+          right: 15,
+        ),
         decoration: directory
             ? null
             : const BoxDecoration(
@@ -187,30 +219,19 @@ class _LeafPrototypeWorkspaceState extends State<LeafPrototypeWorkspace> {
             leafIcon(
               directory ? 'folder' : 'note-add',
               size: 20,
-              color: directory ? LeafPrototypeTokens.folderGlyph : LeafPrototypeTokens.fileGlyph,
+              color: directory
+                  ? LeafPrototypeTokens.folderGlyph
+                  : LeafPrototypeTokens.fileGlyph,
             ),
-            Expanded(child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(
+              child: Text(
+                entry.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _browser() {
-    return Center(
-      child: Text(
-        '浏览暂未开放',
-        style: TextStyle(color: LeafPrototypeTokens.on2),
-      ),
-    );
-  }
-
-  Widget _terminal() {
-    return const Padding(
-      padding: EdgeInsets.all(15),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: _TerminalLine(text: '终端暂未开放', prompt: false),
       ),
     );
   }
@@ -223,21 +244,22 @@ class _TerminalLine extends StatelessWidget {
   final bool prompt;
 
   @override
-  Widget build(BuildContext context) {
-    return DefaultTextStyle.merge(
-      style: const TextStyle(
-        fontFamily: 'monospace',
-        fontFamilyFallback: ['Menlo', 'Consolas'],
-        height: 1.5,
-        color: LeafPrototypeTokens.surface,
-      ),
-      child: Row(
-        spacing: 5,
-        children: [
-          Text(prompt ? '➜' : ' ', style: const TextStyle(color: LeafPrototypeTokens.terminalPrompt)),
-          Flexible(child: Text(text)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: const TextStyle(
+      fontFamily: 'monospace',
+      fontFamilyFallback: ['Menlo', 'Consolas'],
+      height: 1.5,
+      color: LeafPrototypeTokens.surface,
+    ),
+    child: Row(
+      spacing: 5,
+      children: [
+        Text(
+          prompt ? '➜' : ' ',
+          style: const TextStyle(color: LeafPrototypeTokens.terminalPrompt),
+        ),
+        Flexible(child: Text(text)),
+      ],
+    ),
+  );
 }

@@ -8,10 +8,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../core/application/OperitBuildIdentity.dart';
 import '../../core/bridge/ProxyCoreRuntimeBridge.dart';
+import '../../core/proxy/generated/CoreProxyClients.g.dart';
 import '../../core/proxy/generated/CoreProxyModels.g.dart' as core_proxy;
 import '../../ui/features/chat/viewmodel/ChatViewModel.dart';
 import '../../ui/features/chat/viewmodel/WorkspaceFileModels.dart';
 import 'LeafPrototypeChat.dart';
+import '../agent/LeafAgentBootstrap.dart';
+import '../agent/LeafAgentModels.dart';
+import '../agent/LeafAgentTools.dart';
+import '../agent/LeafAgentPlugins.dart';
+import '../agent/LeafAgentPage.dart';
 import 'LeafPrototypeDrawer.dart';
 import 'LeafPrototypeSettings.dart';
 import 'LeafPrototypeTokens.dart';
@@ -43,7 +49,12 @@ class LeafPrototypeHost extends StatelessWidget {
           onSurface: LeafPrototypeTokens.on,
         ),
       ),
-      home: _LeafViewport(viewModel: viewModel),
+      home: viewModel != null
+          ? _LeafViewport(viewModel: viewModel)
+          : const LeafAgentBootstrap(
+              clients: GeneratedCoreProxyClients(ProxyCoreRuntimeBridge()),
+              child: _LeafViewport(),
+            ),
     );
   }
 }
@@ -71,7 +82,6 @@ class _LeafViewportState extends State<_LeafViewport>
   bool _settings = false;
   double _origin = 0;
   int? _lockedPointer;
-  String? _title;
   String? _chatId;
   List<core_proxy.ChatHistoryListItem> _conversations = const [];
   String _folder = '';
@@ -79,8 +89,9 @@ class _LeafViewportState extends State<_LeafViewport>
   bool _workspaceBound = false;
   String? _workError;
   String? _settingsCategory;
+  int _configurationRevision = 0;
+  bool _agentPageOpen = false;
   StreamSubscription<String?>? _chatIdSub;
-  StreamSubscription<ChatWindowUpdate>? _windowSub;
   StreamSubscription<List<core_proxy.ChatHistoryListItem>>? _listSub;
 
   @override
@@ -94,7 +105,6 @@ class _LeafViewportState extends State<_LeafViewport>
   @override
   void dispose() {
     _chatIdSub?.cancel();
-    _windowSub?.cancel();
     _listSub?.cancel();
     _slide.dispose();
     _shade.dispose();
@@ -103,16 +113,11 @@ class _LeafViewportState extends State<_LeafViewport>
 
   void _bindConversations() {
     final core = _viewModel.chatCore;
-    _listSub = core.chatHistoryListItemsFlow().listen(
-      (items) {
-        if (mounted) setState(() => _conversations = items);
-      },
-      onError: (Object _, StackTrace __) {},
-    );
+    _listSub = core.chatHistoryListItemsFlow().listen((items) {
+      if (mounted) setState(() => _conversations = items);
+    }, onError: (Object _, StackTrace __) {});
     _chatIdSub = _viewModel.watchCurrentChatId().distinct().listen((chatId) {
       if (!mounted) return;
-      _windowSub?.cancel();
-      _windowSub = null;
       _chatId = chatId;
       _files = const [];
       _workspaceBound = false;
@@ -120,12 +125,6 @@ class _LeafViewportState extends State<_LeafViewport>
         setState(() {});
         return;
       }
-      _windowSub = _viewModel.watchChatWindow(chatId).listen((update) {
-        if (!mounted || _chatId != chatId) return;
-        final title = update.state?.currentChatTitle;
-        if (title == null || title.trim().isEmpty) return;
-        if (title != _title) setState(() => _title = title);
-      }, onError: (Object _, StackTrace __) {});
       _loadFiles('');
     }, onError: (Object _, StackTrace __) {});
   }
@@ -142,10 +141,7 @@ class _LeafViewportState extends State<_LeafViewport>
         _workError = null;
         _files = [
           for (final entry in entries)
-            (
-              entry: entry,
-              depth: '/'.allMatches(entry.relativePath).length,
-            ),
+            (entry: entry, depth: '/'.allMatches(entry.relativePath).length),
         ];
       });
     } catch (error) {
@@ -157,38 +153,31 @@ class _LeafViewportState extends State<_LeafViewport>
     }
   }
 
-  Future<void> _openFolder(String path) async {
-    if (path.isEmpty) return _loadFiles('');
-    if (_folder == path) return _loadFiles(path);
-    final parent = _folder.split('/')..removeLast();
-    if (parent.join('/') == path) return _loadFiles(path);
-    final depth = '/'.allMatches(path).length;
-    if (depth > 0 && _folder.startsWith(path)) return _loadFiles(path);
-    return _loadFiles(path);
+  Future<bool> _attempt<T>(Future<T> Function() action) async {
+    try {
+      await action();
+      return mounted;
+    } catch (error) {
+      if (mounted) setState(() => _workError = error.toString());
+      return false;
+    }
   }
 
   Future<void> _create(WorkspaceFileOperation op) async {
-    try {
-      await _viewModel.mutateWorkspaceFile(op, '$_folder/新建文件', null);
-    } catch (error) {
-      if (mounted) setState(() => _workError = error.toString());
-      return;
+    if (await _attempt(
+      () => _viewModel.mutateWorkspaceFile(op, '$_folder/新建文件', null),
+    )) {
+      await _loadFiles(_folder);
     }
-    await _loadFiles(_folder);
   }
 
   Future<void> _switchChat(String id) async {
-    try {
-      await _viewModel.chatCore.switchChat(chatId: id);
-    } catch (error) {
-      if (mounted) setState(() => _workError = error.toString());
-      return;
-    }
-    _settle(false);
+    if (await _attempt(() => _viewModel.chatCore.switchChat(chatId: id)))
+      _settle(false);
   }
 
   Future<void> _newChat() async {
-    try {
+    await _attempt(() async {
       final id = await _viewModel.chatCore.createNewChat(
         setAsCurrentChat: true,
         sourceChatId: null,
@@ -196,11 +185,8 @@ class _LeafViewportState extends State<_LeafViewport>
         workspaceId: null,
         input: null,
       );
-      if (!mounted || id == null) return;
-      _settle(false);
-    } catch (error) {
-      if (mounted) setState(() => _workError = error.toString());
-    }
+      if (mounted && id != null) _settle(false);
+    });
   }
 
   Future<void> _rename(core_proxy.ChatHistoryListItem item) async {
@@ -215,7 +201,10 @@ class _LeafViewportState extends State<_LeafViewport>
           onSubmitted: (value) => Navigator.pop(context, value),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, controller.text),
             child: const Text('确定'),
@@ -226,14 +215,10 @@ class _LeafViewportState extends State<_LeafViewport>
     controller.dispose();
     final trimmed = title?.trim() ?? '';
     if (trimmed.isEmpty || trimmed == item.title) return;
-    try {
-      await _viewModel.chatCore.updateChatTitle(
-        chatId: item.id,
-        title: trimmed,
-      );
-    } catch (error) {
-      if (mounted) setState(() => _workError = error.toString());
-    }
+    await _attempt(
+      () =>
+          _viewModel.chatCore.updateChatTitle(chatId: item.id, title: trimmed),
+    );
   }
 
   Future<void> _delete(core_proxy.ChatHistoryListItem item) async {
@@ -243,23 +228,64 @@ class _LeafViewportState extends State<_LeafViewport>
         title: const Text('删除会话'),
         content: Text('确定删除「${item.title}」？'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
+    await _attempt(
+      () => _viewModel.chatCore.deleteChatHistory(chatId: item.id),
+    );
+  }
+
+  Future<void> _openAgentPage(String title) async {
+    if (_agentPageOpen) return;
+    _agentPageOpen = true;
     try {
-      await _viewModel.chatCore.deleteChatHistory(chatId: item.id);
-    } catch (error) {
-      if (mounted) setState(() => _workError = error.toString());
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _popup = null);
+      if (_panel != null) {
+        _settle(false);
+        await Future<void>.delayed(LeafPrototypeTokens.motion250);
+        if (!mounted) return;
+      }
+      final child = switch (title) {
+        '全局设置' => LeafAgentModels(clients: _viewModel.clients, chatId: _chatId),
+        '工具权限' => LeafAgentTools(clients: _viewModel.clients),
+        _ => LeafAgentPlugins(clients: _viewModel.clients),
+      };
+      await LeafAgentPage.open(context, title, child);
+      if (mounted) {
+        setState(() => _configurationRevision++);
+        unawaited(_loadFiles(_folder));
+      }
+    } finally {
+      _agentPageOpen = false;
+    }
+  }
+
+  void _selectSettings(String? category) {
+    if (category == '全局设置' || category == '工具权限') {
+      unawaited(_openAgentPage(category!));
+    } else {
+      setState(() => _settingsCategory = category);
     }
   }
 
   bool _allowSwipe(int pointer) {
     final blocked = pointer == _lockedPointer;
     _lockedPointer = null;
-    return !blocked && !_settings && _popup == null && (_panel == null || _open);
+    return !blocked &&
+        !_settings &&
+        _popup == null &&
+        (_panel == null || _open);
   }
 
   void _drag(double dx, double width, bool start) {
@@ -285,8 +311,16 @@ class _LeafViewportState extends State<_LeafViewport>
   void _settle(bool open) {
     setState(() => _open = open);
     final target = open ? 1.0 : 0.0;
-    _shade.animateTo(target, duration: LeafPrototypeTokens.motion200, curve: LeafPrototypeTokens.motionCurve);
-    final motion = _slide.animateTo(target, duration: LeafPrototypeTokens.motion250, curve: LeafPrototypeTokens.motionCurve);
+    _shade.animateTo(
+      target,
+      duration: LeafPrototypeTokens.motion200,
+      curve: LeafPrototypeTokens.motionCurve,
+    );
+    final motion = _slide.animateTo(
+      target,
+      duration: LeafPrototypeTokens.motion250,
+      curve: LeafPrototypeTokens.motionCurve,
+    );
     if (!open) {
       motion.then((_) {
         if (mounted && !_open) setState(() => _panel = null);
@@ -365,11 +399,12 @@ class _LeafViewportState extends State<_LeafViewport>
                         viewModel: _viewModel,
                         popup: _popup,
                         onPopup: (popup) => setState(() => _popup = popup),
-                        onTitleChanged: (title) {
-                          if (title != null && mounted) {
-                            setState(() => _title = title);
-                          }
-                        },
+                        onTitleChanged: (_) {},
+                        configurationRevision: _configurationRevision,
+                        onConfigureModels: () =>
+                            unawaited(_openAgentPage('全局设置')),
+                        onConfigureTools: () =>
+                            unawaited(_openAgentPage('工具权限')),
                       ),
                     ),
                     LeafReveal(
@@ -378,8 +413,7 @@ class _LeafViewportState extends State<_LeafViewport>
                       child: LeafPrototypeSettings(
                         onBack: () => setState(() => _settings = false),
                         category: _settingsCategory,
-                        onSelect: (category) =>
-                            setState(() => _settingsCategory = category),
+                        onSelect: _selectSettings,
                       ),
                     ),
                   ],
@@ -393,7 +427,9 @@ class _LeafViewportState extends State<_LeafViewport>
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _settle(false),
                   child: ColoredBox(
-                    color: Colors.black.withValues(alpha: LeafPrototypeTokens.scrimOpacity),
+                    color: Colors.black.withValues(
+                      alpha: LeafPrototypeTokens.scrimOpacity,
+                    ),
                   ),
                 ),
               ),
@@ -406,10 +442,15 @@ class _LeafViewportState extends State<_LeafViewport>
                   workspaceBound: _workspaceBound,
                   files: _files,
                   error: _workError,
-                  onOpenFolder: (path) => unawaited(_openFolder(path)),
-                  onOpenFile: (path) => unawaited(_viewModel.openWorkspaceFile(path)),
-                  onCreateFile: () => unawaited(_create(WorkspaceFileOperation.createFile)),
-                  onCreateFolder: () => unawaited(_create(WorkspaceFileOperation.createDirectory)),
+                  onOpenFolder: (path) => unawaited(_loadFiles(path)),
+                  onOpenFile: (path) => unawaited(
+                    _attempt(() => _viewModel.openWorkspaceFile(path)),
+                  ),
+                  onCreateFile: () =>
+                      unawaited(_create(WorkspaceFileOperation.createFile)),
+                  onCreateFolder: () => unawaited(
+                    _create(WorkspaceFileOperation.createDirectory),
+                  ),
                   onRefresh: () => unawaited(_loadFiles(_folder)),
                 ),
               ),
@@ -429,10 +470,13 @@ class _LeafViewportState extends State<_LeafViewport>
                     onNewChat: () => unawaited(_newChat()),
                     onRenameChat: (item) => unawaited(_rename(item)),
                     onDeleteChat: (item) => unawaited(_delete(item)),
-                    onPluginsTap: _back,
+                    onPluginsTap: () => unawaited(_openAgentPage('插件')),
                     onSettingsTap: () {
                       _settle(false);
-                      setState(() => _settings = true);
+                      setState(() {
+                        _settings = true;
+                        _settingsCategory = null;
+                      });
                     },
                   ),
                 ),
@@ -453,16 +497,22 @@ class _LeafViewportState extends State<_LeafViewport>
         builder: (_, content) {
           final rest = 1 - _slide.value;
           final radius = drawer
-              ? const BorderRadius.horizontal(right: Radius.circular(LeafPrototypeTokens.rx))
+              ? const BorderRadius.horizontal(
+                  right: Radius.circular(LeafPrototypeTokens.rx),
+                )
               : BorderRadius.horizontal(
-                  left: Radius.circular((LeafPrototypeTokens.rx * rest).roundToDouble()),
+                  left: Radius.circular(
+                    (LeafPrototypeTokens.rx * rest).roundToDouble(),
+                  ),
                 );
           return FractionalTranslation(
             translation: Offset(drawer ? -rest : rest, 0),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
-                boxShadow: _slide.value == 0 ? null : LeafPrototypeTokens.shadow,
+                boxShadow: _slide.value == 0
+                    ? null
+                    : LeafPrototypeTokens.shadow,
               ),
               child: ClipRRect(borderRadius: radius, child: content),
             ),
@@ -515,7 +565,11 @@ class _LeafSwipe extends OneSequenceGestureRecognizer {
       drag(delta.dx, start);
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {
       if (_moving) {
-        end(delta.dx, event.timeStamp - down.timeStamp, event is PointerCancelEvent);
+        end(
+          delta.dx,
+          event.timeStamp - down.timeStamp,
+          event is PointerCancelEvent,
+        );
       } else {
         resolve(GestureDisposition.rejected);
       }

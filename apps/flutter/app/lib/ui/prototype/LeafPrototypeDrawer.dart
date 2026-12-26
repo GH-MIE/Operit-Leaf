@@ -33,22 +33,20 @@ class LeafPrototypeDrawer extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: LeafPrototypeTokens.surface,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(LeafPrototypeTokens.drawerPadding),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(fontWeight: FontWeight.w700),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            child: LayoutBuilder(builder: _content),
-          ),
+  Widget build(BuildContext context) => ColoredBox(
+    color: LeafPrototypeTokens.surface,
+    child: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(LeafPrototypeTokens.drawerPadding),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(fontWeight: FontWeight.w700),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: LayoutBuilder(builder: _content),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _content(BuildContext context, BoxConstraints bounds) {
     return SingleChildScrollView(
@@ -90,39 +88,36 @@ class LeafPrototypeDrawer extends StatelessWidget {
           const Expanded(
             child: Text('其他', style: TextStyle(color: color)),
           ),
-          LeafTap(
-            label: '新建会话',
-            scale: true,
-            onTap: onNewChat,
-            child: Container(
-              constraints: BoxConstraints(
-                minWidth: min(LeafPrototypeTokens.tap, width / 4),
-                minHeight: LeafPrototypeTokens.tap,
-              ),
-              alignment: Alignment.center,
-              child: leafIcon('plus', size: 15, color: color),
-            ),
-          ),
-          LeafTap(
-            label: '收起分组',
-            scale: true,
-            child: Container(
-              constraints: BoxConstraints(
-                minWidth: min(LeafPrototypeTokens.tap, width / 4),
-                minHeight: LeafPrototypeTokens.tap,
-              ),
-              alignment: Alignment.center,
-              child: leafIcon('chevron', size: 15, color: color),
-            ),
-          ),
+          _iconAction('plus', '新建会话', bounds: width, onTap: onNewChat),
+          _iconAction('chevron', '收起分组', bounds: width),
         ],
       ),
     );
   }
 
+  Widget _iconAction(
+    String icon,
+    String label, {
+    required double bounds,
+    VoidCallback? onTap,
+  }) => LeafTap(
+    label: label,
+    scale: true,
+    onTap: onTap,
+    child: Container(
+      constraints: BoxConstraints(
+        minWidth: min(LeafPrototypeTokens.tap, bounds / 4),
+        minHeight: LeafPrototypeTokens.tap,
+      ),
+      alignment: Alignment.center,
+      child: leafIcon(icon, size: 15, color: LeafPrototypeTokens.on2),
+    ),
+  );
+
   Widget _session(core_proxy.ChatHistoryListItem item) {
     final active = item.id == selected;
     final title = item.title.trim().isEmpty ? '新会话' : item.title;
+    final foreground = active ? Colors.white : LeafPrototypeTokens.on;
     return LeafTap(
       key: ValueKey('leaf-conversation-${item.id}'),
       selected: active,
@@ -137,12 +132,7 @@ class LeafPrototypeDrawer extends StatelessWidget {
           spacing: 5,
           children: [
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: active ? Colors.white : LeafPrototypeTokens.on,
-                ),
-              ),
+              child: Text(title, style: TextStyle(color: foreground)),
             ),
             LeafTap(
               label: '会话菜单',
@@ -150,11 +140,7 @@ class LeafPrototypeDrawer extends StatelessWidget {
               onTap: () => onDeleteChat(item),
               child: Padding(
                 padding: const EdgeInsets.all(10),
-                child: leafIcon(
-                  'more',
-                  size: 15,
-                  color: active ? Colors.white : LeafPrototypeTokens.on,
-                ),
+                child: leafIcon('more', size: 15, color: foreground),
               ),
             ),
           ],
@@ -163,23 +149,24 @@ class LeafPrototypeDrawer extends StatelessWidget {
     );
   }
 
-  Widget _footerButton(String icon, String label, VoidCallback onTap) {
-    return Expanded(
-      child: LeafTap(
-        onTap: onTap,
-        radius: LeafPrototypeTokens.rl,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: LeafPrototypeTokens.tap),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 5,
-            children: [
-              leafIcon(icon, size: 20),
-              Flexible(child: Text(label)),
-            ],
+  Widget _footerButton(String icon, String label, VoidCallback onTap) =>
+      Expanded(
+        child: LeafTap(
+          onTap: onTap,
+          radius: LeafPrototypeTokens.rl,
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: LeafPrototypeTokens.tap,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 5,
+              children: [
+                leafIcon(icon, size: 20),
+                Flexible(child: Text(label)),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

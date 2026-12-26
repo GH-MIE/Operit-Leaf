@@ -1,0 +1,12 @@
+[package]
+name = "leaf-agent-codegen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+operit-proxy-scan = { path = "../../core/crates/proxy/scan" }
+operit-proxy-dart-codegen = { path = "../../core/crates/proxy/dart-codegen" }
+operit-plugin-sdk-codegen = { path = "../../core/crates/plugin/codegen" }

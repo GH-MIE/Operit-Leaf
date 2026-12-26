@@ -12,6 +12,8 @@ import '../../ui/features/chat/components/part/ToolCallResultMergeRender.dart';
 import '../../ui/features/chat/components/style/MessageHeaderMetadata.dart';
 import '../../ui/features/chat/viewmodel/ChatViewModel.dart';
 import 'LeafPrototypeTokens.dart';
+import '../agent/LeafAgentSession.dart';
+import '../agent/LeafToolApproval.dart';
 
 class LeafPrototypeChat extends StatefulWidget {
   const LeafPrototypeChat({
@@ -20,12 +22,18 @@ class LeafPrototypeChat extends StatefulWidget {
     required this.popup,
     required this.onPopup,
     required this.onTitleChanged,
+    this.onConfigureModels,
+    this.onConfigureTools,
+    this.configurationRevision = 0,
   });
 
   final ChatViewModel viewModel;
   final LeafPopup? popup;
   final ValueChanged<LeafPopup?> onPopup;
   final ValueChanged<String?> onTitleChanged;
+  final VoidCallback? onConfigureModels;
+  final VoidCallback? onConfigureTools;
+  final int configurationRevision;
 
   @override
   State<LeafPrototypeChat> createState() => _LeafPrototypeChatState();
@@ -36,19 +44,21 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _streamStates = <String, StreamMarkdownRendererState>{};
-  StreamSubscription<String?>? _chatIdSub;
-  StreamSubscription<ChatWindowUpdate>? _windowSub;
-  List<core_proxy.ChatMessage> _messages = const [];
-  core_proxy.ChatState? _state;
-  String? _chatId;
-  String? _title;
-  String? _error;
-  bool _sending = false;
-  bool _metadataLoading = true;
+  late LeafAgentSession _agent;
   bool _showThinking = false;
-  List<({String providerId, String modelId, String label})> _models = const [];
-  core_proxy.ChatInputMenuSummary? _usage;
-  core_proxy.FunctionModelBinding? _binding;
+  String? _observedId;
+  List<core_proxy.ChatMessage>? _observedMessages;
+  core_proxy.ChatState? _observedState;
+
+  List<core_proxy.ChatMessage> get _messages => _agent.messages;
+  core_proxy.ChatState? get _state => _agent.state;
+  String? get _chatId => _agent.chatId;
+  String? get _title => _agent.title;
+  String? get _error => _agent.displayError;
+  bool get _metadataLoading => _agent.loading;
+  List<LeafModelOption> get _models => _agent.models;
+  core_proxy.ChatInputMenuSummary? get _usage => _agent.usage;
+  core_proxy.FunctionModelBinding? get _binding => _agent.binding;
 
   @override
   void initState() {
@@ -56,111 +66,48 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
     _bind();
   }
 
+  void _bind() {
+    _agent = LeafAgentSession(widget.viewModel)..addListener(_changed);
+    _agent.start();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    final changed =
+        _observedId != _chatId ||
+        !identical(_observedMessages, _messages) ||
+        !identical(_observedState, _state);
+    if (_observedId != _chatId) _streamStates.clear();
+    if (_observedState?.currentChatTitle != _title)
+      widget.onTitleChanged(_title);
+    _observedId = _chatId;
+    _observedMessages = _messages;
+    _observedState = _state;
+    setState(() {});
+    if (changed) _scheduleScroll();
+  }
+
   @override
   void didUpdateWidget(covariant LeafPrototypeChat oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.viewModel, widget.viewModel)) {
-      _cancelSubscriptions();
+      _agent.removeListener(_changed);
+      _agent.dispose();
       _bind();
+    } else if (oldWidget.configurationRevision !=
+        widget.configurationRevision) {
+      unawaited(_agent.refreshMetadata());
     }
   }
 
   @override
   void dispose() {
-    _cancelSubscriptions();
+    _agent.removeListener(_changed);
+    _agent.dispose();
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
-  }
-
-  void _cancelSubscriptions() {
-    _chatIdSub?.cancel();
-    _windowSub?.cancel();
-    _chatIdSub = null;
-    _windowSub = null;
-  }
-
-  void _bind() {
-    _chatIdSub = widget.viewModel.watchCurrentChatId().distinct().listen(
-      (chatId) {
-        if (!mounted) return;
-        _windowSub?.cancel();
-        _windowSub = null;
-        _chatId = chatId;
-        _messages = const [];
-        _state = null;
-        if (chatId == null || chatId.trim().isEmpty) {
-          widget.onTitleChanged(null);
-          _loadMetadata();
-          return;
-        }
-        _windowSub = widget.viewModel
-            .watchChatWindow(chatId)
-            .listen(
-              (update) {
-                if (!mounted || _chatId != chatId) return;
-                setState(() {
-                  _messages = update.messages ?? _messages;
-                  _state = update.state ?? _state;
-                  if (update.state?.currentChatTitle case final String t
-                      when t.trim().isNotEmpty) {
-                    _title = t;
-                    widget.onTitleChanged(t);
-                  }
-                  if (update.state?.inputProcessingState.isError == true) {
-                    _error = update.state!.inputProcessingState.displayMessage;
-                  } else if (_error != null && update.state != null) {
-                    _error = null;
-                  }
-                });
-                _scheduleScroll();
-              },
-              onError: (Object error, StackTrace _) {
-                if (mounted && _chatId == chatId) {
-                  setState(() => _error = error.toString());
-                }
-              },
-            );
-        _loadMetadata();
-      },
-      onError: (Object error, StackTrace _) {
-        if (mounted) setState(() => _error = error.toString());
-      },
-    );
-  }
-
-  Future<void> _loadMetadata() async {
-    final viewModel = widget.viewModel;
-    final chatId = _chatId;
-    setState(() => _metadataLoading = true);
-    try {
-      final providers = await viewModel.clients.preferencesModelConfigManager
-          .getProviderProfiles();
-      final models = <({String providerId, String modelId, String label})>[
-        for (final provider in providers)
-          for (final model in provider.models)
-            (providerId: provider.id, modelId: model.id, label: model.id),
-      ];
-      final hasChat = chatId != null && chatId.trim().isNotEmpty;
-      final usage = hasChat
-          ? await viewModel.chatCore.chatInputMenuSummary(chatId: chatId)
-          : null;
-      final binding = hasChat
-          ? await viewModel.chatCore.chatModelBinding(chatId: chatId)
-          : null;
-      if (!mounted || _chatId != chatId || widget.viewModel != viewModel) {
-        return;
-      }
-      setState(() {
-        _models = models;
-        _usage = usage;
-        _binding = binding;
-      });
-    } catch (_) {}
-    if (mounted && _chatId == chatId && widget.viewModel == viewModel) {
-      setState(() => _metadataLoading = false);
-    }
   }
 
   void _dismiss() {
@@ -177,57 +124,26 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
   }
 
   Future<void> _send() async {
-    final id = _chatId;
-    final text = _input.text.trim();
-    if (id == null || id.trim().isEmpty || text.isEmpty || _sending) return;
-    if (widget.popup != null) widget.onPopup(null);
+    if (_agent.busy || _input.text.trim().isEmpty) return;
     final value = _input.value;
-    final selection = value.selection;
-    try {
-      final decision = await widget.viewModel.dispatchChatInputSubmitRequested(
-        chatId: id,
-        text: text,
-        selectionStart: selection.isValid ? selection.start : text.length,
-        selectionEnd: selection.isValid ? selection.end : text.length,
-        attachments: const [],
-        replyToMessageTimestamp: null,
+    _dismiss();
+    final result = await _agent.submit(
+      value.text,
+      selectionStart: value.selection.isValid
+          ? value.selection.start
+          : value.text.length,
+      selectionEnd: value.selection.isValid
+          ? value.selection.end
+          : value.text.length,
+    );
+    if (!mounted || _input.value != value || result.chatId != _chatId) return;
+    if (result.clearInput) {
+      _input.clear();
+    } else if (result.replacement case final replacement?) {
+      _input.value = TextEditingValue(
+        text: replacement,
+        selection: TextSelection.collapsed(offset: replacement.length),
       );
-      if (!mounted || _chatId != id) return;
-      if (decision != null) {
-        if (decision.action == chatInputActionBlock ||
-            decision.action == chatInputActionConsume) {
-          if (decision.action == chatInputActionConsume &&
-              decision.clearInput) {
-            _input.clear();
-          }
-          return;
-        }
-        if (decision.action == chatInputActionReplace &&
-            decision.text != null) {
-          _input.value = TextEditingValue(
-            text: decision.text!,
-            selection: TextSelection.collapsed(offset: decision.text!.length),
-          );
-        }
-      }
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
-      return;
-    }
-    final submitted = _input.text.trim();
-    if (submitted.isEmpty || _chatId != id || _sending) return;
-    _input.clear();
-    _focus.unfocus();
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
-    try {
-      await widget.viewModel.sendUserMessage(submitted, chatIdOverride: id);
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -265,53 +181,7 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
           excluding: sheet,
           child: SafeArea(
             child: LayoutBuilder(
-              builder: (_, bounds) => Column(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _dismiss,
-                      child: Column(
-                        children: [
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 15,
-                              vertical: 5,
-                            ),
-                            constraints: BoxConstraints(
-                              minHeight: max(0.0, 45 - safe.top),
-                            ),
-                            child: Text(
-                              _title ?? 'Leaf',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                height: 1.25,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Expanded(child: _messagesView(safe, processing)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: bounds.maxHeight),
-                    child: SingleChildScrollView(
-                      reverse: true,
-                      primary: false,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _dismiss,
-                        child: _composer(bounds),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              builder: (_, bounds) => _chatColumn(safe, processing, bounds),
             ),
           ),
         ),
@@ -358,27 +228,12 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
           },
           child: _ModelSheet(
             models: _models,
-            selected: _binding?.modelId,
+            selected: _binding,
             loading: _metadataLoading,
+            onConfigure: widget.onConfigureModels,
             onSelect: (option) async {
-              final id = _chatId;
-              if (id == null || id.trim().isEmpty) return;
-              try {
-                final binding = core_proxy.FunctionModelBinding(
-                  providerId: option.providerId,
-                  modelId: option.modelId,
-                  followsChat: false,
-                );
-                await widget.viewModel.chatCore.setChatModelBinding(
-                  chatId: id,
-                  binding: binding,
-                );
-                if (!mounted || _chatId != id) return;
-                setState(() => _binding = binding);
+              if (await _agent.selectModel(option) && mounted)
                 widget.onPopup(null);
-              } catch (error) {
-                if (mounted) setState(() => _error = error.toString());
-              }
             },
           ),
         ),
@@ -386,12 +241,62 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
     );
   }
 
+  Widget _header(EdgeInsets safe) => Container(
+    alignment: Alignment.centerLeft,
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+    constraints: BoxConstraints(minHeight: max(0.0, 45 - safe.top)),
+    child: Text(
+      _title ?? 'Leaf',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontSize: 20,
+        height: 1.25,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  Widget _composerScroll(BoxConstraints bounds) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: bounds.maxHeight),
+    child: SingleChildScrollView(
+      reverse: true,
+      primary: false,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _dismiss,
+        child: _composer(bounds),
+      ),
+    ),
+  );
+
+  Widget _chatColumn(
+    EdgeInsets safe,
+    core_proxy.InputProcessingState? processing,
+    BoxConstraints bounds,
+  ) => Column(
+    children: [
+      Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _dismiss,
+          child: Column(
+            children: [
+              _header(safe),
+              Expanded(child: _messagesView(safe, processing)),
+            ],
+          ),
+        ),
+      ),
+      _composerScroll(bounds),
+    ],
+  );
+
   Widget _messagesView(
     EdgeInsets safe,
     core_proxy.InputProcessingState? processing,
   ) {
-    final busy = _sending ||
-        (processing != null && processing.isProcessing && !processing.isError);
+    final busy = _agent.busy;
     final statusText = processing == null ? '' : processing.displayMessage;
     return SingleChildScrollView(
       controller: _scroll,
@@ -401,18 +306,14 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
         spacing: 15,
         children: [
           if (_error case final String error)
-            _ErrorBanner(
-              error: error,
-              onDismiss: () => setState(() => _error = null),
-            ),
+            _ErrorBanner(error: error, onDismiss: _agent.dismissError),
           for (final message in _messages) ...[
             if (message.sender == 'user')
               _bubble(message.displayText)
             else if (message.sender == 'ai') ...[
               _StatusLine(
                 message: message,
-                onToggle: () =>
-                    setState(() => _showThinking = !_showThinking),
+                onToggle: () => setState(() => _showThinking = !_showThinking),
               ),
               _answer(message),
             ] else if (message.displayText.trim().isNotEmpty)
@@ -500,6 +401,12 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
         child: Column(
           spacing: 5,
           children: [
+            if (_agent.requests.firstOrNull case final request?)
+              LeafToolApproval(
+                key: ValueKey('${request.chatId}/${request.requestId}'),
+                request: request,
+                respond: (decision) => _agent.respond(request, decision),
+              ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 5,
@@ -516,8 +423,13 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
                   _focus.unfocus();
                   widget.onPopup(usage ? null : LeafPopup.usage);
                 }),
-                _button('plus', '附加', _dismiss),
-                _button('send', '发送', () => unawaited(_send()), send: true),
+                _button('plus', '工具权限', widget.onConfigureTools ?? _dismiss),
+                _button(
+                  'send',
+                  _agent.busy ? '停止执行' : '发送',
+                  () => unawaited(_agent.busy ? _agent.cancel() : _send()),
+                  send: true,
+                ),
               ],
             ),
           ],
@@ -528,8 +440,7 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
 
   Widget _inputField(double maxHeight) {
     return Listener(
-      onPointerDown: (event) =>
-          LeafSwipeLock(event.pointer).dispatch(context),
+      onPointerDown: (event) => LeafSwipeLock(event.pointer).dispatch(context),
       child: Focus(
         canRequestFocus: false,
         onKeyEvent: _key,
@@ -571,6 +482,7 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
         onTap: () {
           _focus.unfocus();
           widget.onPopup(LeafPopup.models);
+          unawaited(_agent.refreshMetadata());
         },
         child: Container(
           constraints: const BoxConstraints(minHeight: 35),
@@ -604,7 +516,7 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
       }
       return binding.modelId;
     }
-    return _models.isNotEmpty ? _models.first.label : '选择模型';
+    return '选择模型';
   }
 
   Widget _button(
@@ -619,7 +531,13 @@ class _LeafPrototypeChatState extends State<LeafPrototypeChat> {
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(send ? 10 : 7.5),
-        child: leafIcon(icon, size: send ? 30 : 20),
+        child: send && _agent.busy
+            ? const Icon(
+                Icons.stop_circle_rounded,
+                size: 30,
+                color: LeafPrototypeTokens.on,
+              )
+            : leafIcon(icon, size: send ? 30 : 20),
       ),
     );
   }
@@ -793,10 +711,12 @@ class _ModelSheet extends StatelessWidget {
     required this.selected,
     required this.loading,
     required this.onSelect,
+    this.onConfigure,
   });
 
   final List<({String providerId, String modelId, String label})> models;
-  final String? selected;
+  final core_proxy.FunctionModelBinding? selected;
+  final VoidCallback? onConfigure;
   final bool loading;
   final ValueChanged<({String providerId, String modelId})> onSelect;
 
@@ -830,7 +750,9 @@ class _ModelSheet extends StatelessWidget {
                     padding: EdgeInsets.all(15),
                     child: LinearProgressIndicator(),
                   ),
+                if (!loading && models.isEmpty) const Text('尚未配置模型服务'),
                 for (final option in models) _option(option),
+                TextButton(onPressed: onConfigure, child: const Text('模型设置')),
               ],
             ),
           ),
@@ -840,7 +762,9 @@ class _ModelSheet extends StatelessWidget {
   }
 
   Widget _option(({String providerId, String modelId, String label}) option) {
-    final active = option.modelId == selected;
+    final active =
+        option.modelId == selected?.modelId &&
+        option.providerId == selected?.providerId;
     return LeafTap(
       radius: LeafPrototypeTokens.rl,
       selected: active,
@@ -976,14 +900,18 @@ class _Usage extends StatelessWidget {
                           ),
                       ],
                     );
-                    final narrow = bounds.maxWidth <
+                    final narrow =
+                        bounds.maxWidth <
                         90 + MediaQuery.textScalerOf(context).scale(15) * 12;
                     if (narrow) {
                       return Column(spacing: 15, children: [gauge, rows]);
                     }
                     return Row(
                       spacing: 15,
-                      children: [gauge, Expanded(child: rows)],
+                      children: [
+                        gauge,
+                        Expanded(child: rows),
+                      ],
                     );
                   },
                 ),
@@ -1027,7 +955,8 @@ class _Usage extends StatelessWidget {
   }
 
   static String _count(int value) {
-    if (value >= 1000000) return _trim((value / 1000000).toStringAsFixed(1)) + 'M';
+    if (value >= 1000000)
+      return _trim((value / 1000000).toStringAsFixed(1)) + 'M';
     if (value >= 1000) return _trim((value / 1000).toStringAsFixed(1)) + 'k';
     return '$value';
   }

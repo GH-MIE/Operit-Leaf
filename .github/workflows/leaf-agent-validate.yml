@@ -1,0 +1,76 @@
+name: Leaf Agent Validate
+
+on:
+  push:
+    branches: [leaf-agent-validate-20261226]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leaf-agent-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FLUTTER_HOME: /home/runner/.cache/leaf-agent-flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/leaf_agent_codegen/target
+          key: leaf-agent-codegen-v1-${{ hashFiles('tools/leaf_agent_codegen/**', 'core/crates/proxy/**', 'core/crates/rslink/codegen/**', 'core/crates/plugin/codegen/**') }}
+          restore-keys: leaf-agent-codegen-v1-
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /home/runner/.cache/leaf-agent-flutter
+            ~/.pub-cache
+          key: leaf-agent-flutter-v1-${{ hashFiles('apps/flutter/app/.fvmrc', 'apps/flutter/app/pubspec.lock') }}
+      - name: Prepare Flutter SDK
+        run: |
+          if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
+            git clone --depth 1 --branch 3.41.10-ohos-0.0.2-beta.operit.24 https://github.com/AAswordman/flutter-ohos.git "$FLUTTER_HOME"
+          fi
+          echo "$FLUTTER_HOME/bin" >> "$GITHUB_PATH"
+          "$FLUTTER_HOME/bin/flutter" --version
+      - name: Generate Core clients
+        run: |
+          cargo run --quiet --manifest-path tools/leaf_agent_codegen/Cargo.toml > "$RUNNER_TEMP/leaf-proxy.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/leaf-proxy.log"; exit 1; }
+          test -f apps/flutter/app/lib/core/proxy/generated/CoreProxyModels.g.dart
+      - name: Prepare assets
+        run: |
+          python3 -m venv .venv
+          corepack enable
+          npm install --prefix .ci-tools/typescript --no-audit --no-fund typescript@5.9.3
+          python3 tools/build_scripts/models_dev_bundle.py
+          python3 - <<'PYTHON'
+          import sys
+          sys.path.insert(0, 'tools/build_scripts')
+          from common import prepare_plugin_assets
+          prepare_plugin_assets(flutter_assets=True)
+          PYTHON
+      - name: Check source budgets
+        run: python3 tools/check_leaf_size.py
+      - name: Resolve dependencies
+        working-directory: apps/flutter/app
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze Leaf Agent
+        working-directory: apps/flutter/app
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/agent lib/ui/prototype lib/main.dart test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart
+      - name: Test Leaf Agent
+        working-directory: apps/flutter/app
+        run: flutter test --no-pub --reporter expanded test/leaf_prototype_test.dart test/leaf_agent_bootstrap_test.dart test/about_operit_screen_test.dart
